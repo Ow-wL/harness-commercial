@@ -156,9 +156,13 @@ describe('대시보드 시트 (§20.1)', () => {
     expect(appCss).toMatch(/--map-visible-top: calc\(var\(--a3-gap\) \+ var\(--header-offset, var\(--a3-bar-h\)\) \+ 12px\);/)
   })
 
-  it('지도는 대시보드에서도 전체 배경이다 — 크기를 바꾸는 규칙은 내렸을 때 손잡이 줄 위로 끝나는 것뿐', () => {
+  it('지도는 대시보드에서도 전체 배경이다 — 내려도 화면 아래까지(13-70, D-064). 손잡이 줄이 가운데로 좁아져 저작권 표기를 비우고 범례는 줄 위로', () => {
     expect(appCss).not.toMatch(/\.app\[data-layout="dashboard"\] \.app__map/)
-    expect(rule('.app[data-sheet="down"] .app__map')).toMatch(/bottom: var\(--sheet-peek\);/)
+    expect(appCss).not.toMatch(/\.app\[data-sheet="down"\] \.app__map/)
+    expect(appCss).not.toMatch(/\.app\[data-sheet="down"\]::after/)
+    expect(appCss).toMatch(/--sheet-down-inset: max\(0px, 240px - max\(var\(--a3-gap\), \(100vw - 1200px\) \/ 2\)\);/)
+    expect(rule('.app[data-sheet="down"] .panel:not([data-dragging])')).toMatch(/clip-path: inset\(0 var\(--sheet-down-inset\) 0 var\(--sheet-down-inset\)/)
+    expect(rule('.app[data-sheet="down"] .map__legend')).toMatch(/bottom: calc\(var\(--sheet-peek\) \+ 10px\);/)
   })
 
   it('내리면 손잡이 줄만 남기고, 내려간 내용은 움직임이 끝나면 포커스에서 빠진다. 끄는 동안은 transition 없이 따라간다', () => {
