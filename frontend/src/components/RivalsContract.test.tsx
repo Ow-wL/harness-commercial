@@ -35,6 +35,8 @@ describe('⑥ 직접 경쟁점 (13-72)', () => {
       ['가까운PC방', 's1', 40, true, '시간당 1,500원'],
       ['길 건너 만화카페', null, null, false, ''],
     ])
+    expect(saved[0]!.visitedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)                 // 가 본 날을 함께 남긴다
+    expect(screen.getByText(/점주·직원·손님의 이름, 개인 연락처/)).toBeInTheDocument()
     expect(screen.getByText('직접 경쟁점 2곳 · 가 봄 1곳')).toBeInTheDocument()
     fireEvent.click(within(list).getByRole('button', { name: '길 건너 만화카페 지우기' }))
     expect(readSiteWork(KEY).rivals).toHaveLength(1)
@@ -42,7 +44,7 @@ describe('⑥ 직접 경쟁점 (13-72)', () => {
 
   it(`점포 목록이 없으면 직접 적기만, ${RIVALS_MAX}곳이 차면 더 넣지 않는다`, () => {
     const w = emptyWork()
-    w.rivals = Array.from({ length: RIVALS_MAX }, (_, i) => ({ id: `r${i}`, storeId: null, name: `가게${i}`, distanceM: null, visited: false, price: '', busy: '', memo: '' }))
+    w.rivals = Array.from({ length: RIVALS_MAX }, (_, i) => ({ id: `r${i}`, storeId: null, name: `가게${i}`, distanceM: null, visited: false, visitedAt: null, price: '', busy: '', memo: '' }))
     writeSiteWork(KEY, w)
     render(<VerifyKit conditionKey={KEY} saved={false} />)
     expect(screen.queryByLabelText('주변 점포에서 고르기')).not.toBeInTheDocument()
@@ -82,15 +84,15 @@ describe('⑧ 비교 근거표 · 요약 연결 (13-72)', () => {
   it('같은 위치끼리면 구·동 자료 관점은 "같은 자료", 위치마다 다른 관점은 단위를 적고 작은 차이를 표시한다 — 판정 문구 없음', () => {
     const rows = evidenceRows(A, A)
     const by = Object.fromEntries(rows.map((r) => [r.key, r]))
-    expect(by.market!.notes[0]).toMatch(/같은 구 자료라 두 위치 값이 같음/)
-    expect(by.competition!.notes).toEqual(['반경 500m 안 점포를 위치마다 따로 셈', '차이 3점 이하 — 작은 차이'])
+    expect(by.market!.notes[0]).toMatch(/두 위치에 같은 구 집계값을 적용/)
+    expect(by.competition!.notes).toEqual(['반경 500m 안 점포를 위치마다 따로 셈', '표시 점수 차이 3점 이하 — 작은 차이'])
     expect(by.location!.raw.label).toBe('가장 가까운 역')
     expect(JSON.stringify(rows)).not.toMatch(/낫|우세|추천/)
   })
 
   it('"내가 확인한 것" A/B: 기록 없으면 —, 있으면 요약 한 줄', () => {
     const a = emptyWork()
-    a.rivals = [{ id: 'r', storeId: 's1', name: '가까운PC방', distanceM: 40, visited: true, price: '', busy: '', memo: '' }]
+    a.rivals = [{ id: 'r', storeId: 's1', name: '가까운PC방', distanceM: 40, visited: true, visitedAt: null, price: '', busy: '', memo: '' }]
     a.contract = { permit: { status: 'issue', memo: '', at: '2026-11-30' } }
     const rows = Object.fromEntries(myEvidenceRows(a, emptyWork()).map((r) => [r.label, [r.a, r.b]]))
     expect(rows['직접 경쟁점']).toEqual(['1곳 · 가 봄 1곳', '—'])
@@ -99,10 +101,10 @@ describe('⑧ 비교 근거표 · 요약 연결 (13-72)', () => {
 
   it('입지 검토 요약에 직접 경쟁점·계약 전 확인 줄', () => {
     const w = emptyWork()
-    w.rivals = [{ id: 'r', storeId: 's1', name: '가까운PC방', distanceM: 40, visited: true, price: '시간당 1,500원', busy: '', memo: '' }]
+    w.rivals = [{ id: 'r', storeId: 's1', name: '가까운PC방', distanceM: 40, visited: true, visitedAt: '2026-11-30', price: '시간당 1,500원', busy: '', memo: '' }]
     w.contract = { permit: { status: 'ok', memo: '구청 통화', at: '2026-11-30' } }
     const text = briefText(buildBrief({ analysis: A, work: w, myBusiness: null, inflowByHour: null, inflowGu: null, support: [], now: new Date(2026, 10, 30) }))
-    expect(text).toContain('직접 경쟁점: 가까운PC방 — 직선 40m · 가 봄 · 가격대 시간당 1,500원')
+    expect(text).toContain('직접 경쟁점: 가까운PC방 — 직선 40m · 가 봄(11.30) · 가격대 시간당 1,500원')
     expect(text).toContain(`계약 전 확인: ${CONTRACT_ITEMS[1]!.title} — 확인함 (11.30) · 구청 통화`)
   })
 })

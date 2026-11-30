@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import type { NearbyStoresResponse } from '../api/schemas.ts'
 import { formatDistance, storeName } from '../lib/format.ts'
-import { RIVALS_MAX, rivalSummary, type Rival } from '../lib/siteWork.ts'
+import { RIVALS_MAX, rivalSummary, todayIso, type Rival } from '../lib/siteWork.ts'
 
 type Store = NearbyStoresResponse['stores'][number]
 /** 고르기 목록에 보이는 가까운 점포 수 */
@@ -22,8 +22,8 @@ export function RivalsBlock({ rivals, stores, onChange }: { rivals: Rival[]; sto
   const options = (stores ?? []).filter((s) => !chosen.has(s.id)).slice(0, PICK_LIMIT)
   const sum = rivalSummary(rivals)
 
-  const add = (r: Omit<Rival, 'id' | 'visited' | 'price' | 'busy' | 'memo'>) =>
-    onChange([...rivals, { ...r, id: newId(), visited: false, price: '', busy: '', memo: '' }])
+  const add = (r: Omit<Rival, 'id' | 'visited' | 'visitedAt' | 'price' | 'busy' | 'memo'>) =>
+    onChange([...rivals, { ...r, id: newId(), visited: false, visitedAt: null, price: '', busy: '', memo: '' }])
   const update = (rid: string, patch: Partial<Rival>) => onChange(rivals.map((r) => (r.id === rid ? { ...r, ...patch } : r)))
 
   return (
@@ -35,6 +35,7 @@ export function RivalsBlock({ rivals, stores, onChange }: { rivals: Rival[]; sto
         가까운 같은 업종 점포에서 고르거나, 목록에 없는 비슷한 가게는 이름을 적으세요. 가 본 뒤 가격대·손님이 몰리는 때를 적어 두면 내
         가게의 가격·메뉴를 정할 때 씁니다. 이 기록은 점수에 쓰지 않아요.
       </p>
+      <p className="verify__hint">이 브라우저에 저장됩니다. 점주·직원·손님의 이름, 개인 연락처, 확인하지 않은 소문은 적지 마세요.</p>
       {!full && (
         <div className="rivals__add">
           {stores && stores.length > 0 && (
@@ -112,7 +113,12 @@ export function RivalsBlock({ rivals, stores, onChange }: { rivals: Rival[]; sto
                     {r.storeId === null && <span className="rivals__dist"> · 직접 적음</span>}
                   </span>
                   <label className="rivals__visited">
-                    <input type="checkbox" checked={r.visited} onChange={(e) => update(r.id, { visited: e.target.checked })} />가 봤음
+                    <input
+                      type="checkbox"
+                      checked={r.visited}
+                      onChange={(e) => update(r.id, { visited: e.target.checked, visitedAt: e.target.checked ? todayIso() : null })}
+                    />
+                    가 봤음{r.visitedAt && ` (${r.visitedAt.slice(5).replace('-', '.')})`}
                   </label>
                   <button type="button" className="button button--ghost-fill verify__remove" aria-label={`${r.name} 지우기`} onClick={() => onChange(rivals.filter((x) => x.id !== r.id))}>
                     지우기
@@ -122,7 +128,7 @@ export function RivalsBlock({ rivals, stores, onChange }: { rivals: Rival[]; sto
                   {(
                     [
                       ['price', '가격대', '예: 아메리카노 3,000원대'],
-                      ['busy', '손님이 몰리는 때', '예: 평일 12~13시 줄 섬'],
+                      ['busy', '손님이 몰리는 때', '예: 11/30(월) 12~13시 줄 섬'],
                       ['memo', '메모', '예: 좌석 20석, 배달 많음'],
                     ] as const
                   ).map(([key, label, ph]) => (

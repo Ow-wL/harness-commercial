@@ -101,7 +101,7 @@ export function buildBrief(input: {
   }
   for (const c of work.counts.slice(0, 5)) mine.push(`현장 유동: ${flowLine(c)} 지나감(직접 셈)`)
   for (const r of work.rivals) {
-    const facts = [r.distanceM !== null ? `직선 ${r.distanceM.toLocaleString('ko-KR')}m` : null, r.visited ? '가 봄' : '아직 안 가 봄', r.price.trim() && `가격대 ${r.price.trim()}`, r.busy.trim() && `몰리는 때 ${r.busy.trim()}`, r.memo.trim()]
+    const facts = [r.distanceM !== null ? `직선 ${r.distanceM.toLocaleString('ko-KR')}m` : null, r.visited ? `가 봄${r.visitedAt ? `(${r.visitedAt.slice(5).replace('-', '.')})` : ''}` : '아직 안 가 봄', r.price.trim() && `가격대 ${r.price.trim()}`, r.busy.trim() && `몰리는 때 ${r.busy.trim()}`, r.memo.trim()]
     mine.push(`직접 경쟁점: ${r.name} — ${facts.filter(Boolean).join(' · ')}`)
   }
   for (const item of CONTRACT_ITEMS) {

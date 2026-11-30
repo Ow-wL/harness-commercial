@@ -55,6 +55,8 @@ export type Rival = {
   /** 분석 지점에서 직선거리(m, 목록에서 고른 경우) */
   distanceM: number | null
   visited: boolean
+  /** "가 봤음"을 표시한 날(YYYY-MM-DD) — 한 번 본 혼잡을 평소 모습으로 읽지 않게 */
+  visitedAt: string | null
   price: string
   busy: string
   memo: string
@@ -126,6 +128,7 @@ export function normalizeWork(v: unknown): SiteWork {
           name: text(r.name),
           distanceM: num(r.distanceM),
           visited: r.visited === true,
+          visitedAt: r.visited === true && typeof r.visitedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.visitedAt) ? r.visitedAt : null,
           price: text(r.price),
           busy: text(r.busy),
           memo: text(r.memo),

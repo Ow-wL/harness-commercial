@@ -40,6 +40,8 @@ export type EvidenceRow = {
 export function evidenceRows(a: AnalyzeResponse, b: AnalyzeResponse): EvidenceRow[] {
   const shared = sharedPerspectives(a, b)
   const radiusM = a.result.meta.분석반경_m
+  const radiusB = b.result.meta.분석반경_m
+  const km = (m: number) => `${m.toLocaleString('ko-KR')}m`
   return PERSPECTIVE_KEYS.map((key) => {
     const ia = a.result.지표.find((i) => i.key === key)!
     const ib = b.result.지표.find((i) => i.key === key)!
@@ -52,15 +54,16 @@ export function evidenceRows(a: AnalyzeResponse, b: AnalyzeResponse): EvidenceRo
     }
     const same = shared.find((s) => s.key === key)
     if (same) {
-      notes.push(`같은 ${same.unit === '구' ? '구' : '행정동'} 자료라 두 위치 값이 같음 — 위치 차이를 보여 주지 않음`)
+      notes.push(`두 위치에 같은 ${same.unit === '구' ? '구' : '행정동'} 집계값을 적용 — 위치 차이를 보여 주지 않음`)
     } else if (ia.score !== null || ib.score !== null) {
-      if (key === 'market') notes.push(guLevel(ia) || guLevel(ib) ? '구 단위 자료 · 인천 11개 구끼리 견준 값 — 작은 값 차이도 점수 차이가 크게 날 수 있음' : '구 단위 자료')
-      if (key === 'stability') notes.push('구 × 업종 자료 · 업종별 6~11개 구끼리 견준 값 — 작은 값 차이도 점수 차이가 크게 날 수 있음')
+      if (key === 'market') notes.push(guLevel(ia) || guLevel(ib) ? '구 단위 자료 · 인천 11개 군·구끼리 견준 값 — 작은 값 차이도 점수 차이가 크게 날 수 있음' : '구 단위 자료')
+      if (key === 'stability') notes.push('해당 군·구 × 업종의 과거 집계(업종별 6~11개 군·구끼리 견줌) — 이 자리의 생존 가능성이 아님')
       if (key === 'customer') notes.push(isRadiusPopulation(ia) || isRadiusPopulation(ib) ? '반경 안 인구는 동 면적 비율로 나눈 추정' : '행정동 자료')
-      if (key === 'competition') notes.push(`반경 ${radiusM.toLocaleString('ko-KR')}m 안 점포를 위치마다 따로 셈`)
+      if (key === 'competition')
+        notes.push(radiusM === radiusB ? `반경 ${km(radiusM)} 안 점포를 위치마다 따로 셈` : `A 반경 ${km(radiusM)} · B 반경 ${km(radiusB)} 안 점포를 따로 셈 — 반경이 달라 그대로 견주기 어려움`)
       if (key === 'location') notes.push('좌표에서 잰 직선거리 — 위치마다 따로 잼')
     }
-    if (diff && !same && Math.abs(diff.value) <= COMPARE_EMPHASIS_DIFF) notes.push(`차이 ${COMPARE_EMPHASIS_DIFF}점 이하 — 작은 차이`)
+    if (diff && !same && Math.abs(diff.value) <= COMPARE_EMPHASIS_DIFF) notes.push(`표시 점수 차이 ${COMPARE_EMPHASIS_DIFF}점 이하 — 작은 차이`)
     return {
       key,
       label: ia.label,
