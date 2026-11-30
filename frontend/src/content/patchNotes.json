@@ -19,7 +19,9 @@
       "work": [
         "13-71(D-065): NoteInterview·lib/noteInterview, POST /note-draft(note_draft.py 별도 프롬프트·숫자 검사·IP 하루 5회·원문 로그 없음), 칸별 적용"
       ],
-      "commits": []
+      "commits": [
+        "9f83c9d"
+      ]
     },
     {
       "version": "v0.8.1",
@@ -35,7 +37,8 @@
         "13-70(D-064): 내렸을 때 지도 bottom 0·양옆 띠 제거, 손잡이 줄 clip-path 가운데로(--sheet-down-inset), 범례를 줄 위로"
       ],
       "commits": [
-        "0eceac3"
+        "0eceac3",
+        "1e5a9c9"
       ]
     },
     {
@@ -1922,6 +1925,26 @@
       "source_commit": "cc371b5",
       "engine": "mvp-0.5.1",
       "note": "운영 트래픽 100% 전환 — 내 검증. 운영 API 48건 대조·화면 확인 뒤 기록"
+    },
+    {
+      "id": "2026-11-30-verification-9f83c9d",
+      "kind": "verification",
+      "result": "passed",
+      "date": "2026-11-30",
+      "app_version": "v0.9.0",
+      "source_commit": "9f83c9d",
+      "engine": "mvp-0.5.1",
+      "note": "무트래픽 검증 — 운영 API 48건 대조 일치, 새 AI 키로 노트 초안 생성 확인(v0.8.1 지도 여백 포함)"
+    },
+    {
+      "id": "2026-11-30-production-9f83c9d",
+      "kind": "production",
+      "result": "done",
+      "date": "2026-11-30",
+      "app_version": "v0.9.0",
+      "source_commit": "9f83c9d",
+      "engine": "mvp-0.5.1",
+      "note": "운영 트래픽 100% 전환 — 결정 노트 인터뷰·지도 아래 여백 없애기. 운영 API 48건 대조·새 AI 요약·화면 확인 뒤 기록"
     }
   ]
 }
