@@ -116,3 +116,70 @@
   gap: 8px;
   margin-top: 8px;
 }
+
+/* ① 결정 노트 (13-69, D-063) */
+.saved__views {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+
+.saved__view {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.saved__view[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-accent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.saved__table-lead {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.saved__table th[scope="row"] {
+  min-width: 112px;
+  white-space: nowrap;
+}
+
+.saved__table td {
+  min-width: 160px;
+  vertical-align: top;
+  white-space: pre-wrap;
+}
+
+.saved__table-sub {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.saved__blank {
+  color: var(--color-text-muted);
+}
+
+.saved__flow {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.saved.updates {
+  width: min(760px, 100%);
+}

@@ -48,6 +48,7 @@ export function AnalysisResult({
   rankCard,
   aiCard,
   supportCard,
+  verifyCard,
   supportOpenSignal,
 }: {
   analysis: AnalyzeResponse
@@ -77,6 +78,8 @@ export function AnalysisResult({
   aiCard?: ReactNode
   /** R3 13-33 지원사업 카드(서버가 지원사업 자료를 광고할 때만) — AI 요약 다음 */
   supportCard?: ReactNode
+  /** 13-69 내 검증(손익분기·현장 유동 세기·결정 노트, D-063) — 단일 결과에서만 App 이 넘긴다 */
+  verifyCard?: ReactNode
   /** 값이 바뀌면 지원사업 줄을 펼친다 (AI 요약의 "지원사업 보기") */
   supportOpenSignal?: number
 }) {
@@ -94,6 +97,7 @@ export function AnalysisResult({
     ...(aiCard ? [{ key: 'ai' as const, label: 'AI 요약' }] : []),
     ...(timeCard ? [{ key: 'time' as const, label: '시간대와 사람' }] : []),
     ...(supportCard ? [{ key: 'support' as const, label: '지원사업' }] : []),
+    ...(verifyCard ? [{ key: 'verify' as const, label: '내 검증' }] : []),
     { key: 'more', label: '더 보기' },
   ]
   // 고른 구역의 카드가 사라지면(다른 조건으로 다시 분석 등) 첫 구역으로
@@ -242,6 +246,12 @@ export function AnalysisResult({
           </SectionPanel>
         )}
 
+        {verifyCard && (
+          <SectionPanel section="verify" selected={activeSection} idBase={sectionIdBase}>
+            {verifyCard}
+          </SectionPanel>
+        )}
+
         <SectionPanel section="more" selected={activeSection} idBase={sectionIdBase}>
           {rankCard}
           <TabList label="자세히 보기" tabs={tabs} selected={tab} onSelect={setTab} idBase={idBase} />
@@ -295,7 +305,7 @@ export function AnalysisResult({
 }
 
 /** 결과 구역 탭(13-55, DESIGN.md §28) */
-type ResultSection = 'persp' | 'ai' | 'time' | 'support' | 'more'
+type ResultSection = 'persp' | 'ai' | 'time' | 'support' | 'verify' | 'more'
 
 /**
  * 구역 패널: 모두 그려 두고 고른 구역만 보인다. 감추는 것은 CSS(`display: none`) — 인쇄는 모두 펼치고(print.css),

@@ -54,3 +54,22 @@ describe('TimeInsightsCard — 시간대·인구 카드 (13-15)', () => {
     expect(container.textContent).not.toMatch(/순위|확률|추천/)
   })
 })
+
+describe('내 영업시간 (⑤, 13-69)', () => {
+  afterEach(() => window.localStorage.clear())
+
+  it('영업시간을 고르면 그 시간 막대를 표시하고 구 하루 유입 중 비중을 적는다(점수와 무관), 지우기', () => {
+    const byHour = Array.from({ length: 24 }, (_, h) => (h >= 12 && h < 14 ? 30 : 10))
+    const { container } = render(<TimeInsightsCard analysis={PC} insights={insights(byHour, null)} />)
+    expect(container.querySelectorAll('.time-chart__bar--mine')).toHaveLength(0)
+    fireEvent.change(screen.getByLabelText('여는 시각'), { target: { value: '12' } })
+    fireEvent.change(screen.getByLabelText('닫는 시각'), { target: { value: '14' } })
+    fireEvent.click(screen.getByRole('button', { name: '적용' }))
+    expect(container.querySelectorAll('.time-chart__bar--mine')).toHaveLength(2)
+    // 12·13시 60 / 전체 60+22×10=280 → 21%
+    expect(screen.getByText('12~14시에 부평구 하루 유입의 21%가 있어요 (구 단위 자료 · 점수와 무관)')).toBeInTheDocument()
+    expect(JSON.parse(window.localStorage.getItem('myBusiness.v1')!)).toEqual({ open: 12, close: 14 })
+    fireEvent.click(screen.getByRole('button', { name: '지우기' }))
+    expect(container.querySelectorAll('.time-chart__bar--mine')).toHaveLength(0)
+  })
+})

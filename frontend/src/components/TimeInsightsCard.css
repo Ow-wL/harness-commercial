@@ -188,3 +188,49 @@
     display: none !important;
   }
 }
+
+/* ⑤ 내 영업시간 (13-69, D-063) */
+.time-chart__mine {
+  fill: var(--color-text-primary);
+  opacity: 0.55;
+}
+
+.time-chart__bar--mine {
+  opacity: 1;
+}
+
+.my-hours {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.my-hours__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.my-hours__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.my-hours__select {
+  width: auto;
+  min-width: 84px;
+}
+
+.my-hours__line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}

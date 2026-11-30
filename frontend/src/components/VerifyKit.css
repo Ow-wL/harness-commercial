@@ -1,0 +1,246 @@
+/* 내 검증 (13-69, D-063, DESIGN.md §34): 손익분기 · 현장 유동 세기 · 결정 노트. 카드 대신 구분선, 입력은 2열 격자 */
+.verify {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 24px 0;
+}
+
+.verify__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.verify__lead,
+.verify__desc,
+.verify__foot {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.verify__block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.verify__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.verify__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px 16px;
+}
+
+.verify__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.verify__label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.verify__input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.verify__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.verify__unit {
+  flex: none;
+  min-width: 32px;
+  font-size: 15px;
+  color: var(--color-text-secondary);
+}
+
+.verify__hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.verify__result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+}
+
+.verify__big {
+  margin: 0;
+  font-size: 20px;
+  color: var(--color-text-primary);
+}
+
+.verify__big b {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.verify__big-sub {
+  font-size: 15px;
+  color: var(--color-text-secondary);
+}
+
+.verify__formula,
+.verify__compare {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.verify__start {
+  align-self: flex-start;
+}
+
+.verify__counter {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.verify__count {
+  margin: 0;
+  font-size: 18px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.verify__count b {
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+/* 큰 누름 버튼 — 보지 않고도 누를 수 있게 */
+.verify__plus {
+  min-height: 96px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-fill, var(--color-accent));
+  color: var(--color-text-inverse);
+  font: inherit;
+  font-size: 26px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.verify__plus:active {
+  transform: scale(0.98);
+}
+
+.verify__counter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.verify__records {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verify__record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 15px;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.verify__remove {
+  flex: none;
+  font-size: 14px;
+}
+
+.verify__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.verify__status-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.verify__status-btn[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+
+.verify__text {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.verify__brief {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.verify__brief-note {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+@media print {
+  .verify__counter,
+  .verify__start,
+  .verify__remove,
+  .verify__brief {
+    display: none;
+  }
+}

@@ -1,4 +1,6 @@
+import { useId, useState } from 'react'
 import type { AnalyzeResponse, InsightsResponse } from '../api/schemas.ts'
+import { businessHours, hoursShare, readMyBusiness, writeMyBusiness, type MyBusiness } from '../lib/siteWork.ts'
 import { readTime } from '../lib/timeInsights.ts'
 import { TIME_BANDS } from '../content/timeInsights.ts'
 import { DataNote } from './DataNote.tsx'
@@ -15,6 +17,12 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`
  */
 export function TimeInsightsCard({ analysis, insights }: { analysis: AnalyzeResponse; insights: InsightsResponse | null }) {
   const { result } = analysis
+  // ⑤ 내 영업시간(13-69, D-063): 이 브라우저에 저장한 내 가게 조건 — 그 시간 막대를 표시하고 구 하루 유입 중 비중을 적는다(점수와 무관)
+  const [mine, setMineState] = useState<MyBusiness | null>(() => readMyBusiness())
+  const setMine = (b: MyBusiness | null) => {
+    setMineState(b)
+    writeMyBusiness(b)
+  }
   const market = result.지표[0]
   const marketRaw = market.raw as Readonly<Record<string, unknown>>
   const fit = typeof marketRaw.시간대_적합도 === 'number' && Number.isFinite(marketRaw.시간대_적합도) ? marketRaw.시간대_적합도 : null
@@ -30,6 +38,8 @@ export function TimeInsightsCard({ analysis, insights }: { analysis: AnalyzeResp
   const solo = num(customer['1인세대_비중'])
   const popBasis = typeof customer.인구_기준 === 'string' ? customer.인구_기준 : '행정동 전체'
   const peakHours = new Set(reading.inflowPeak.band.hours)
+  const myHours = new Set(mine ? businessHours(mine) : [])
+  const myShare = mine ? hoursShare(inflow.by_hour, mine) : null
   const shares = TIME_BANDS.map((b) => ({ b, v: b.hours.reduce((a, h) => a + (inflow.by_hour[h] ?? 0), 0) }))
   const total = shares.reduce((a, s) => a + s.v, 0)
 
@@ -50,7 +60,7 @@ export function TimeInsightsCard({ analysis, insights }: { analysis: AnalyzeResp
               return (
                 <rect
                   key={h}
-                  className={`time-chart__bar${peakHours.has(h) ? ' time-chart__bar--peak' : ''}`}
+                  className={`time-chart__bar${peakHours.has(h) ? ' time-chart__bar--peak' : ''}${myHours.has(h) ? ' time-chart__bar--mine' : ''}`}
                   x={h * 10 + 1}
                   y={60 - height}
                   width={8}
@@ -63,6 +73,10 @@ export function TimeInsightsCard({ analysis, insights }: { analysis: AnalyzeResp
               <text key={h} className="time-chart__tick" x={h * 10 + 1} y={75}>
                 {h}시
               </text>
+            ))}
+            {/* 내 영업시간: 막대 아래 가는 띠 */}
+            {[...myHours].map((h) => (
+              <rect key={`m${h}`} className="time-chart__mine" x={h * 10} y={62} width={10} height={3} />
             ))}
           </svg>
           <figcaption className="time-chart__bands">
@@ -80,6 +94,7 @@ export function TimeInsightsCard({ analysis, insights }: { analysis: AnalyzeResp
               {line}
             </p>
           ))}
+          <MyHours value={mine} share={myShare} gu={inflow.gu_name} onChange={setMine} />
           <dl className="time-card__pop">
             {target !== null && (
               <div>
@@ -113,5 +128,69 @@ export function TimeInsightsCard({ analysis, insights }: { analysis: AnalyzeResp
       </DataNote>
       {insights.station && <StationRidershipBlock station={insights.station} />}
     </section>
+  )
+}
+
+const HOURS = Array.from({ length: 24 }, (_, h) => h)
+
+/** ⑤ 내 영업시간 — 고르면 그 시간 막대를 표시하고 구 하루 유입 중 비중을 적는다. 저장은 이 브라우저에만(lib/siteWork) */
+function MyHours({
+  value,
+  share,
+  gu,
+  onChange,
+}: {
+  value: MyBusiness | null
+  share: number | null
+  gu: string
+  onChange: (b: MyBusiness | null) => void
+}) {
+  const id = useId()
+  const [open, setOpen] = useState(value?.open ?? 11)
+  const [close, setClose] = useState(value?.close ?? 21)
+  return (
+    <div className="my-hours" role="group" aria-labelledby={`${id}-title`}>
+      <p id={`${id}-title`} className="my-hours__title">
+        내 영업시간
+      </p>
+      <div className="my-hours__row">
+        <label className="visually-hidden" htmlFor={`${id}-open`}>
+          여는 시각
+        </label>
+        <select id={`${id}-open`} className="select my-hours__select" value={open} onChange={(e) => setOpen(Number(e.target.value))}>
+          {HOURS.map((h) => (
+            <option key={h} value={h}>
+              {h}시
+            </option>
+          ))}
+        </select>
+        <span aria-hidden="true">~</span>
+        <label className="visually-hidden" htmlFor={`${id}-close`}>
+          닫는 시각
+        </label>
+        <select id={`${id}-close`} className="select my-hours__select" value={close} onChange={(e) => setClose(Number(e.target.value))}>
+          {HOURS.map((h) => (
+            <option key={h + 1} value={h + 1}>
+              {h + 1}시
+            </option>
+          ))}
+        </select>
+        <button type="button" className="button button--secondary" disabled={open === close % 24} onClick={() => onChange({ open, close })}>
+          적용
+        </button>
+        {value && (
+          <button type="button" className="link-button" onClick={() => onChange(null)}>
+            지우기
+          </button>
+        )}
+      </div>
+      <p className="my-hours__line" aria-live="polite">
+        {value
+          ? share !== null
+            ? `${value.open}~${value.close}시에 ${gu} 하루 유입의 ${Math.round(share * 100)}%가 있어요 (구 단위 자료 · 점수와 무관)`
+            : `${value.open}~${value.close}시로 표시했어요`
+          : '여는 시각과 닫는 시각을 고르면, 그 시간에 사람이 얼마나 몰리는지 그래프에 표시합니다.'}
+      </p>
+    </div>
   )
 }

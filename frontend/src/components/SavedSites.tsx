@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { FIELD_CHECK_COUNT } from '../content/fieldChecks.ts'
 import { dataVersionLabel } from '../lib/dataVersion.ts'
@@ -6,6 +6,7 @@ import { doneCount, readFieldNotes } from '../lib/fieldNotes.ts'
 import { formatRadius, formatScore } from '../lib/format.ts'
 import { gradeLabel, gradeOf } from '../lib/grade.ts'
 import type { SavedSite } from '../lib/savedSites.ts'
+import { breakEven, DECISION_STATUS_LABEL, flowLine, hasDecision, readSiteWork } from '../lib/siteWork.ts'
 import { Icon } from './Icon.tsx'
 import './SavedSites.css'
 
@@ -90,6 +91,8 @@ function SavedDialog({
   onRemove: (id: string) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  // ① 결정 노트(13-69): 보관한 후보를 열로 두고 내 기록(lib/siteWork)을 나란히 — 목록과 표 중 하나를 본다
+  const [view, setView] = useState<'list' | 'table'>('list')
   useEffect(() => {
     ref.current?.focus()
   }, [])
@@ -140,8 +143,20 @@ function SavedDialog({
             이 브라우저에만 최대 3곳을 저장합니다. 저장 당시 결과는 그때 서버의 값이고, 다시 분석하면 지금 데이터 묶음·엔진으로 새로
             계산합니다.
           </p>
+          {sites.length > 0 && (
+            <div className="saved__views" role="group" aria-label="보관함 보기">
+              <button type="button" className="saved__view" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+                후보 목록
+              </button>
+              <button type="button" className="saved__view" aria-pressed={view === 'table'} onClick={() => setView('table')}>
+                결정 노트
+              </button>
+            </div>
+          )}
           {sites.length === 0 ? (
             <p className="saved__empty">아직 보관한 후보가 없습니다. 분석 결과 위의 &quot;보관&quot;으로 저장하세요.</p>
+          ) : view === 'table' ? (
+            <DecisionTable sites={sites} onReanalyze={onReanalyze} />
           ) : (
             <ol className="saved__list">
               {sites.map((site) => (
@@ -239,5 +254,94 @@ function SavedItem({
         </div>
       </article>
     </li>
+  )
+}
+
+/**
+ * ① 결정 노트 표 (13-69, D-063): 보관한 후보가 열, 행은 내 기록. 점수는 맨 위에 "저장 당시 · 참고"로만 두고 자동 순위·완료율 점수는 두지 않는다.
+ * 기록은 각 후보의 결과 "내 검증" 구역에서 쓴다(여기는 읽기만).
+ */
+function DecisionTable({ sites, onReanalyze }: { sites: readonly SavedSite[]; onReanalyze: (site: SavedSite) => void }) {
+  const works = sites.map((s) => readSiteWork(s.key))
+  const cell = (t: string) => (t.trim() === '' ? <span className="saved__blank">—</span> : t)
+  const rows: { head: string; render: (i: number) => ReactNode }[] = [
+    {
+      head: '종합 (저장 당시 · 참고)',
+      render: (i) => {
+        const o = sites[i]!.snapshot.overall
+        return o === null ? '산출 불가' : formatScore(o)
+      },
+    },
+    { head: '상태', render: (i) => (hasDecision(works[i]!.decision) ? DECISION_STATUS_LABEL[works[i]!.decision.status] : cell('')) },
+    { head: '내 가설', render: (i) => cell(works[i]!.decision.hypothesis) },
+    { head: '판단을 바꿀 조건', render: (i) => cell(works[i]!.decision.changeIf) },
+    { head: '확인한 근거', render: (i) => cell(works[i]!.decision.evidence) },
+    { head: '다음 행동', render: (i) => cell(works[i]!.decision.next) },
+    {
+      head: '손익분기 하루 손님',
+      render: (i) => {
+        const r = breakEven(works[i]!.breakEven)
+        return r ? `${r.perDay.toLocaleString('ko-KR')}명` : cell('')
+      },
+    },
+    {
+      head: '현장 유동 (직접 셈)',
+      render: (i) => {
+        const c = works[i]!.counts
+        return c.length === 0 ? cell('') : c.slice(0, 3).map((x) => <span key={x.id} className="saved__flow">{flowLine(x)}</span>)
+      },
+    },
+    {
+      head: '현장 확인',
+      render: (i) => {
+        const notes = readFieldNotes(sites[i]!.key)
+        return `${doneCount(notes, Object.keys(notes))}/${FIELD_CHECK_COUNT} 확인함`
+      },
+    },
+  ]
+  return (
+    <div className="saved__table-wrap">
+      <p className="saved__table-lead">
+        후보마다 결과의 &quot;내 검증&quot;에서 적은 기록입니다. 점수로 순위를 매기지 않습니다 — 같은 요일·시각에 센 유동끼리 견주세요.
+      </p>
+      <div className="table-scroll">
+        <table className="data-table saved__table">
+          <caption className="visually-hidden">보관한 후보 결정 노트</caption>
+          <thead>
+            <tr>
+              <th scope="col">항목</th>
+              {sites.map((s) => (
+                <th key={s.id} scope="col">
+                  {s.snapshot.locationName}
+                  <span className="saved__table-sub">
+                    {s.conditions.bizName} · {formatRadius(s.conditions.radius ?? 500)}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.head}>
+                <th scope="row">{r.head}</th>
+                {sites.map((s, i) => (
+                  <td key={s.id}>{r.render(i)}</td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">기록 쓰기</th>
+              {sites.map((s) => (
+                <td key={s.id}>
+                  <button type="button" className="link-button" onClick={() => onReanalyze(s)}>
+                    이 후보 열기
+                  </button>
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }

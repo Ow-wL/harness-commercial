@@ -30,6 +30,10 @@ import { RankCard } from './components/RankCard.tsx'
 import { ResultTools } from './components/ResultTools.tsx'
 import { TimeInsightsCard } from './components/TimeInsightsCard.tsx'
 import { useInsights } from './lib/useInsights.ts'
+import { VerifyKit } from './components/VerifyKit.tsx'
+import { SiteBriefDialog } from './components/SiteBriefDialog.tsx'
+import { buildBrief } from './lib/siteBrief.ts'
+import { readMyBusiness, readSiteWork } from './lib/siteWork.ts'
 import { useSummary } from './lib/useSummary.ts'
 import { motionAllowed } from './lib/useCountUp.ts'
 import { dongKey, heatLayer, heatmapMatches, loadHeatmap, topDongs, type Heatmap } from './lib/heatmap.ts'
@@ -1104,6 +1108,8 @@ function App() {
       : null,
     result,
   )
+  // ④ 입지 검토 요약(13-69, D-063): 열 때 그 순간의 결과·내 기록·지원사업으로 한 장을 만든다(AI 없음)
+  const [briefOpen, setBriefOpen] = useState(false)
   // v0.4.1: AI 요약의 "지원사업 보기" — 지원사업 카드 제목으로 스크롤·포커스
   // 13-51: 지원사업은 접힌 줄 안에 있다 — 먼저 줄을 펼치고(신호), 펼쳐진 다음 그림에서 제목으로 간다
   const [supportOpenSignal, setSupportOpenSignal] = useState(0)
@@ -1640,6 +1646,15 @@ function App() {
           />
         }
         eyebrowAction={replayHelp('result')}
+        verifyCard={
+          analysis.status === 'success' ? (
+            <VerifyKit
+              conditionKey={cacheKey(analysis.request)}
+              saved={savedSites.some((s) => s.key === cacheKey(analysis.request))}
+              onBrief={() => setBriefOpen(true)}
+            />
+          ) : null
+        }
         supportOpenSignal={supportOpenSignal}
         radiusTable={radiusTable}
         fieldNotes={analysis.status === 'success' ? fieldNotesFor(analysis.request) : undefined}
@@ -2044,6 +2059,19 @@ function App() {
             </>
           )}
         </div>
+      )}
+      {briefOpen && analysis.status === 'success' && (
+        <SiteBriefDialog
+          brief={buildBrief({
+            analysis: analysis.response,
+            work: readSiteWork(cacheKey(analysis.request)),
+            myBusiness: readMyBusiness(),
+            inflowByHour: insightsState.status === 'success' ? insightsState.data.inflow?.by_hour ?? null : null,
+            inflowGu: insightsState.status === 'success' ? insightsState.data.inflow?.gu_name ?? null : null,
+            support: supportState.status === 'success' ? supportState.data.items.map((i) => i.title) : [],
+          })}
+          onClose={() => setBriefOpen(false)}
+        />
       )}
     </div>
     </DataInfoContext.Provider>
