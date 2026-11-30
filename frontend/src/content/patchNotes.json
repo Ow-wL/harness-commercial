@@ -20,7 +20,8 @@
         "13-72(D-066): RivalsBlock, ContractBlock·content/contractChecks(10항목, Codex 검토 반영), CompareResult 비교 근거표·lib/compareEvidence, 보관함 표·입지 요약 연결"
       ],
       "commits": [
-        "a8049ea"
+        "a8049ea",
+        "35b974e"
       ]
     },
     {
@@ -1967,6 +1968,26 @@
       "source_commit": "9f83c9d",
       "engine": "mvp-0.5.1",
       "note": "운영 트래픽 100% 전환 — 결정 노트 인터뷰·지도 아래 여백 없애기. 운영 API 48건 대조·새 AI 요약·화면 확인 뒤 기록"
+    },
+    {
+      "id": "2026-12-01-verification-35b974e",
+      "kind": "verification",
+      "result": "passed",
+      "date": "2026-12-01",
+      "app_version": "v0.10.0",
+      "source_commit": "35b974e",
+      "engine": "mvp-0.5.1",
+      "note": "무트래픽 검증 — 운영 API 48건 대조 일치, 내 검증 다섯 블록·비교 근거표 화면 확인"
+    },
+    {
+      "id": "2026-12-01-production-35b974e",
+      "kind": "production",
+      "result": "done",
+      "date": "2026-12-01",
+      "app_version": "v0.10.0",
+      "source_commit": "35b974e",
+      "engine": "mvp-0.5.1",
+      "note": "운영 트래픽 100% 전환 — 직접 경쟁점·계약 전 확인·비교 근거표. 운영 API 48건 대조·화면 확인 뒤 기록"
     }
   ]
 }
