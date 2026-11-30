@@ -3,6 +3,25 @@
   "renumbered_until": "v0.0.10",
   "releases": [
     {
+      "version": "v0.9.0",
+      "date": "2026-11-30",
+      "title": "질문에 답하며 결정 노트 채우기",
+      "changes": [
+        {
+          "type": "added",
+          "text": "결정 노트를 질문 6개에 답하며 채울 수 있습니다. 답을 그대로 옮기거나 AI 초안을 받아 고를 수 있어요."
+        },
+        {
+          "type": "added",
+          "text": "AI에 보내는 내용을 먼저 보여 주며, 직접 확인한 내용과 월세 금액·위치는 보내지 않습니다."
+        }
+      ],
+      "work": [
+        "13-71(D-065): NoteInterview·lib/noteInterview, POST /note-draft(note_draft.py 별도 프롬프트·숫자 검사·IP 하루 5회·원문 로그 없음), 칸별 적용"
+      ],
+      "commits": []
+    },
+    {
       "version": "v0.8.1",
       "date": "2026-11-30",
       "title": "지도 아래 여백 없애기",
@@ -15,7 +34,9 @@
       "work": [
         "13-70(D-064): 내렸을 때 지도 bottom 0·양옆 띠 제거, 손잡이 줄 clip-path 가운데로(--sheet-down-inset), 범례를 줄 위로"
       ],
-      "commits": []
+      "commits": [
+        "0eceac3"
+      ]
     },
     {
       "version": "v0.8.0",

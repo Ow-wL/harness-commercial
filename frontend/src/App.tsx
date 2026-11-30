@@ -1652,6 +1652,7 @@ function App() {
               conditionKey={cacheKey(analysis.request)}
               saved={savedSites.some((s) => s.key === cacheKey(analysis.request))}
               onBrief={() => setBriefOpen(true)}
+              ai={aiReady ? { bizCode: analysis.request.biz_code, gu: analysis.response.context.gu_name } : null}
             />
           ) : null
         }

@@ -282,3 +282,59 @@ def test_eval_script_runs_end_to_end_with_fake_model(tmp_path, monkeypatch):
     assert sum(1 for line in text.splitlines() if line.startswith("| ")) == 11 and "합계: 수치 일치" in text
     assert "금지 표현 0건" in text
     assert calls["n"] >= 2 * 8                                                          # 분석 가능한 사례마다 요약 + 질문
+
+
+# ─── 13-71 결정 노트 AI 초안 (D-065) ─────────────────────────────────────────
+
+NOTE_BODY = {"biz_code": "R10406", "gu": "부평구",
+             "answers": {"customer": "평일 점심 직장인", "why": "역 앞이라", "worry": "월세가 비쌈", "stop": "", "next": ""},
+             "break_even_per_day": 30, "flow_lines": ["11.30(평일) 12:00부터 30분 · 142명 지나감"]}
+NOTE_OUT = {"hypothesis": "평일 점심 직장인이 주 손님일 것",
+            "change_if": "- 평일 점심 30분 유동이 142명보다 크게 적으면 보류\n- 하루 30명을 넘기기 어려우면 다시 검토\n- 하루 매출 1,200,000원이 안 되면 접기",
+            "next": "- 주말 저녁 7시에 30분 더 세기\n- 관리비 다시 묻기"}
+
+
+def test_note_draft_sends_no_scores_or_coords_and_drops_invented_numbers_no_log(tmp_path, make_client):
+    fake = FakeCompleter(data=NOTE_OUT)
+    c = make_client(ai_service(tmp_path, fake))
+    r = c.post("/note-draft", json=NOTE_BODY)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["hypothesis"] == "평일 점심 직장인이 주 손님일 것"
+    # 입력에 없는 숫자(1,200,000)가 든 줄과 "7시"는 한 자리라 둔다 — 지운 줄은 1
+    assert "1,200,000" not in body["change_if"] and "142명" in body["change_if"] and "하루 30명" in body["change_if"]
+    assert body["dropped"] == 1 and "7시" in body["next"]
+    call = fake.calls[0]
+    assert "결정 노트" in call["system"] and "매출" in call["system"]
+    assert call["schema"]["required"] == ["hypothesis", "change_if", "next"]
+    sent = call["messages"][0]["content"]
+    assert "업종: " in sent
+    assert "부평구" in sent and "142명" in sent and "30명" in sent and "(답 없음)" in sent
+    assert "종합" not in sent and "점수" not in sent and "37.4" not in sent            # 분석 점수·좌표 없음
+    # 답·초안 원문은 AI 로그에 남기지 않는다. 비용은 집계한다
+    assert not list(tmp_path.glob("ai-log-*.jsonl"))
+    assert json.loads((tmp_path / "budget.json").read_text(encoding="utf-8"))["usd"] > 0
+
+
+def test_note_draft_validation_and_daily_limit(tmp_path, make_client):
+    c = make_client(ai_service(tmp_path, FakeCompleter(data=NOTE_OUT)))
+    empty = {**NOTE_BODY, "answers": {"customer": " ", "why": ""}}
+    assert c.post("/note-draft", json=empty).json()["error"]["code"] == "invalid_question"
+    assert c.post("/note-draft", json={**NOTE_BODY, "biz_code": "X"}).json()["error"]["code"] == "invalid_business"
+    long = {**NOTE_BODY, "answers": {"customer": "가" * 301}}
+    assert c.post("/note-draft", json=long).status_code == 422
+    assert c.post("/note-draft", json={**NOTE_BODY, "flow_lines": ["a"] * 6}).status_code == 422
+    assert c.post("/note-draft", json={**NOTE_BODY, "lat": 37.4}).status_code == 200            # 모르는 키(좌표)는 무시 — 쓰지 않는다
+    for _ in range(4):
+        assert c.post("/note-draft", json=NOTE_BODY).status_code == 200
+    r = c.post("/note-draft", json=NOTE_BODY)
+    assert r.status_code == 429 and r.json()["error"]["code"] == "ai_limited"
+
+
+def test_note_draft_off_without_key_and_budget_closed(tmp_path, monkeypatch, make_client):
+    monkeypatch.delenv(A.API_KEY_ENV, raising=False)
+    off = make_client(A.AiService.from_env(state_dir=str(tmp_path / "off")))
+    assert off.post("/note-draft", json=NOTE_BODY).status_code == 503
+    svc = ai_service(tmp_path, FakeCompleter(data=NOTE_OUT), limit=0.0)
+    r = make_client(svc).post("/note-draft", json=NOTE_BODY)
+    assert r.status_code == 429 and r.json()["error"]["code"] == "ai_budget"

@@ -9,12 +9,13 @@
  * 오류 분기는 error.code로만 한다(D-014). message는 표시용이다.
  */
 import type { z } from 'zod'
-import type { AskResponse, InsightsResponse, RankResponse, StationsResponse, SummaryResponse, SupportMatchResponse } from './schemas.ts'
+import type { AskResponse, NoteDraftResponse, InsightsResponse, RankResponse, StationsResponse, SummaryResponse, SupportMatchResponse } from './schemas.ts'
 import {
   AnalyzeResponseSchema,
   BusinessCatalogSchema,
   ErrorResponseSchema,
   AskResponseSchema,
+  NoteDraftResponseSchema,
   HealthSchema,
   InsightsResponseSchema,
   SummaryResponseSchema,
@@ -146,6 +147,18 @@ export function askQuestion(
   signal?: AbortSignal,
 ): Promise<ApiResult<AskResponse>> {
   return request('/ask', AskResponseSchema, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
+}
+
+export type NoteDraftBody = {
+  biz_code: string
+  gu: string | null
+  answers: { customer: string; why: string; worry: string; stop: string; next: string }
+  break_even_per_day: number | null
+  flow_lines: string[]
+}
+/** POST /note-draft — 결정 노트 AI 초안(13-71, D-065). 좌표·점수·월세 원값·"직접 확인한 것"은 보내지 않는다. 서버가 /health ai.enabled 일 때만 */
+export function draftNote(body: NoteDraftBody, signal?: AbortSignal): Promise<ApiResult<NoteDraftResponse>> {
+  return request('/note-draft', NoteDraftResponseSchema, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
 }
 
 export type SupportMatchBody = { biz_code: string; gu?: string; profile: AskProfileBody | null; limit?: number }

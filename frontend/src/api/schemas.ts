@@ -584,6 +584,16 @@ export const AskResponseSchema = z.strictObject({
   profile_suggestion: ProfileSuggestionSchema.nullable(),
 })
 export type AskResponse = z.infer<typeof AskResponseSchema>
+
+/** POST /note-draft — 결정 노트 AI 초안(13-71, D-065). dropped = 입력에 없는 숫자가 있어 서버가 지운 줄 수 */
+export const NoteDraftResponseSchema = z.strictObject({
+  model: z.string(),
+  hypothesis: z.string(),
+  change_if: z.string(),
+  next: z.string(),
+  dropped: z.number().int().nonnegative(),
+})
+export type NoteDraftResponse = z.infer<typeof NoteDraftResponseSchema>
 export type ProfileSuggestion = z.infer<typeof ProfileSuggestionSchema>
 
 // ─── GET /places (12-14, D-036) ───────────────────────────────────────

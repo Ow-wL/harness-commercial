@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   breakEven,
   dayOf,
@@ -14,6 +14,7 @@ import {
   type FlowCount,
   type SiteWork,
 } from '../lib/siteWork.ts'
+import { NoteInterview } from './NoteInterview.tsx'
 import './VerifyKit.css'
 
 /** 조건 키의 기록을 읽고 바꾸면 바로 저장한다. 키가 바뀌면(다른 후보) 그 기록으로 */
@@ -42,12 +43,15 @@ export function VerifyKit({
   conditionKey,
   saved,
   onBrief,
+  ai = null,
 }: {
   conditionKey: string
   /** 이 조건이 보관함에 있는지 — 없으면 "보관하면 나란히 볼 수 있어요" 안내 */
   saved: boolean
   /** ④ 입지 검토 요약 열기 */
   onBrief?: () => void
+  /** 13-71 결정 노트 AI 초안 — 서버가 AI 를 광고할 때만(업종 코드·구 이름). 없으면 인터뷰는 "그대로 옮기기"만 */
+  ai?: { bizCode: string; gu: string | null } | null
 }) {
   const [work, setWork] = useSiteWork(conditionKey)
   return (
@@ -62,7 +66,9 @@ export function VerifyKit({
       </div>
       <BreakEvenBlock value={work.breakEven} counts={work.counts} onChange={(breakEven) => setWork({ ...work, breakEven })} />
       <FlowCounter counts={work.counts} onChange={(counts) => setWork({ ...work, counts })} />
-      <DecisionBlock value={work.decision} onChange={(decision) => setWork({ ...work, decision })} />
+      <DecisionBlock value={work.decision} onChange={(decision) => setWork({ ...work, decision })}>
+        <NoteInterview work={work} ai={ai} onApply={(fields) => setWork({ ...work, decision: { ...work.decision, ...fields } })} />
+      </DecisionBlock>
       <p className="verify__foot">
         {saved
           ? '보관함 › 결정 노트에서 다른 후보와 나란히 볼 수 있어요.'
@@ -277,7 +283,7 @@ const DECISION_FIELDS: { key: Exclude<keyof Decision, 'status'>; label: string; 
 ]
 
 /** ① 이 후보의 결정 노트 — 상태는 사용자가 고른다(자동 순위 없음) */
-function DecisionBlock({ value, onChange }: { value: Decision; onChange: (d: Decision) => void }) {
+function DecisionBlock({ value, onChange, children }: { value: Decision; onChange: (d: Decision) => void; children?: ReactNode }) {
   const id = useId()
   return (
     <section className="verify__block" aria-labelledby={`${id}-title`}>
@@ -291,6 +297,7 @@ function DecisionBlock({ value, onChange }: { value: Decision; onChange: (d: Dec
           </button>
         ))}
       </div>
+      {children}
       {DECISION_FIELDS.map((f) => (
         <div key={f.key} className="verify__field">
           <label htmlFor={`${id}-${f.key}`} className="verify__label">

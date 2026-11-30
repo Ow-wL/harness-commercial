@@ -481,3 +481,10 @@ class AiService:
         result = self.complete(SYSTEM_PROMPT, messages, schema, max_tokens)
         self.budget.add(cost_usd(result.usage))
         return result
+
+    def call_system(self, system: str, content: str, schema: dict, max_tokens: int) -> AiResult:
+        """분석 자료 없이 다른 시스템 프롬프트로 한 번(13-71 결정 노트 초안). 예산은 같은 집계에 더한다."""
+        assert self.complete is not None
+        result = self.complete(system, [{"role": "user", "content": content}], schema, max_tokens)
+        self.budget.add(cost_usd(result.usage))
+        return result

@@ -65,6 +65,7 @@ from .errors import (AI_BUDGET, AI_LIMITED, AI_UNAVAILABLE, AI_UPSTREAM, ERROR_R
                      LOCATION_OUTSIDE, NO_DATA_NEARBY, PLACES_UNAVAILABLE, PLACES_UPSTREAM, RATE_LIMITED, SUPPORT_UNAVAILABLE, ApiError,
                      ErrorDetail, error_json, install_error_handlers)
 from .frontend import mount_frontend
+from . import note_draft as ND
 from .places import MAX_QUERY_CHARS, PlacesClient, PlacesUpstreamError
 from .ridership import BAND_LABELS, RidershipStore
 from . import usage
@@ -329,6 +330,36 @@ class AskResponse(BaseModel):
     profile_suggestion: Optional[ProfileSuggestion]
 
 
+NoteAnswer = Annotated[StrictStr, Field(max_length=ND.MAX_ANSWER_CHARS)]
+
+
+class NoteAnswers(BaseModel):
+    """13-71 고정 질문의 답(비워도 된다). "직접 확인한 것"은 보내지 않는다 — 앱이 근거 칸에 그대로 옮긴다."""
+    customer: NoteAnswer = ""
+    why: NoteAnswer = ""
+    worry: NoteAnswer = ""
+    stop: NoteAnswer = ""
+    next: NoteAnswer = ""
+
+
+class NoteDraftRequest(BaseModel):
+    """13-71 결정 노트 AI 초안. 좌표·점수·월세 원값은 받지 않는다 — 업종·구·답·앱이 계산한 손익분기 하루 손님 수·센 기록 줄만."""
+    biz_code: StrictStr
+    gu: Optional[IncheonGu] = None
+    answers: NoteAnswers
+    break_even_per_day: Optional[Annotated[StrictInt, Field(ge=1, le=100000)]] = None
+    flow_lines: list[Annotated[StrictStr, Field(max_length=80)]] = Field(default=[], max_length=ND.MAX_FLOW_LINES)
+
+
+class NoteDraftResponse(BaseModel):
+    """초안 세 칸. dropped = 입력에 없는 숫자가 있어 지운 줄 수(화면이 "확인하세요"를 띄운다)."""
+    model: str
+    hypothesis: str
+    change_if: str
+    next: str
+    dropped: int
+
+
 class RankRequest(BaseModel):
     lat: Latitude
     lng: Longitude
@@ -451,7 +482,7 @@ SECURITY_HEADERS = {                     # 12-9 (v0.3.2)
 }
 SUMMARY_SUPPORT_CANDIDATES = 3     # 13-34: AI 요약에 넣는 지원사업 후보 수(프로필 없이 업종·구 기준)
 ASK_SUPPORT_CANDIDATES = 5         # 13-34: AI 질문에 넣는 후보 수(내 상황 포함 — 지원사업 카드와 같은 5건)
-LIMITED_PATHS = frozenset({"/analyze", "/nearby-stores", "/rank", "/insights", "/summary", "/ask", "/support/match"})
+LIMITED_PATHS = frozenset({"/analyze", "/nearby-stores", "/rank", "/insights", "/summary", "/ask", "/note-draft", "/support/match"})
 MESSAGES_RATE_LIMITED = "요청이 너무 많습니다. 잠시 뒤 다시 시도하세요."
 
 
@@ -920,6 +951,36 @@ def create_app(service: Optional[AnalysisService] = None, warm_biz: Optional[Ite
                               "out_of_scope": oos}, svc.clock())
         return AskResponse(engine_version=ENGINE_VERSION, model=model, answer=answer or "답을 만들지 못했어요.",
                            fields=fields, out_of_scope=oos, profile_suggestion=suggestion)
+
+    @app.post("/note-draft", response_model=NoteDraftResponse, responses=ERROR_RESPONSES)
+    def note_draft(req: NoteDraftRequest, request: Request) -> NoteDraftResponse:
+        """13-71 결정 노트 초안(D-065): 고정 질문의 답으로 AI 한 번. 분석 자료·점수는 넣지 않는다. IP 하루 NOTE_PER_DAY 회, 예산은 AI 공통.
+        답·초안 원문은 AI 로그에 남기지 않는다(예산 집계·사용 현황 한 줄만)."""
+        svc = require_ai()
+        if req.biz_code not in C.CODE_NAME:
+            raise ApiError(INVALID_BUSINESS)
+        answers = req.answers.model_dump()
+        if not any(v.strip() for v in answers.values()):
+            raise ApiError(INVALID_QUESTION)
+        usage.note(biz=req.biz_code)
+        if svc.budget.level() == "closed":
+            raise ApiError(AI_BUDGET, status=429)
+        if not svc.limiter.take("note", client_ip(request), ND.NOTE_PER_DAY):
+            raise ApiError(AI_LIMITED, status=429)
+        message = ND.build_message(C.CODE_NAME[req.biz_code], req.gu, answers, req.break_even_per_day, req.flow_lines)
+        try:
+            out = svc.call_system(ND.NOTE_SYSTEM, message, ND.NOTE_SCHEMA, 1200)
+        except AiRefused as e:
+            raise ApiError(AI_UPSTREAM, status=502) from e
+        except AiUpstreamError as e:
+            logging.getLogger("backend.ai").warning("노트 초안 실패: %s", type(e).__name__)
+            raise ApiError(AI_UPSTREAM, status=502) from e
+        allowed = ND.allowed_numbers(message)
+        fields, dropped = {}, 0
+        for k in ("hypothesis", "change_if", "next"):
+            fields[k], d = ND.number_guard(ND.clean_field(out.data.get(k)), allowed)
+            dropped += d
+        return NoteDraftResponse(model=out.model, dropped=dropped, **fields)
 
     @app.post("/rank", response_model=RankResponse, responses=ERROR_RESPONSES)
     def rank(req: RankRequest, response: Response) -> RankResponse:
