@@ -83,3 +83,11 @@
 .app[data-sheet="down"] .sheet-handle__icon {
   transform: rotate(-90deg);
 }
+
+/* 내렸을 때 손잡이 줄이 가운데로 좁아지면(App.css --sheet-down-inset) 요약·버튼도 그 안으로 (13-70) */
+@media (min-width: 640px) {
+  .app[data-sheet="down"] .panel:not([data-dragging]) .sheet-handle {
+    padding-left: calc(24px + var(--sheet-down-inset, 0px));
+    padding-right: calc(12px + var(--sheet-down-inset, 0px));
+  }
+}

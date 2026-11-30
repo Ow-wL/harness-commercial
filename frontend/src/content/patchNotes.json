@@ -3,6 +3,21 @@
   "renumbered_until": "v0.0.10",
   "releases": [
     {
+      "version": "v0.8.1",
+      "date": "2026-11-30",
+      "title": "지도 아래 여백 없애기",
+      "changes": [
+        {
+          "type": "improved",
+          "text": "대시보드를 내렸을 때 화면 아래 빈 여백 없이 지도가 끝까지 보입니다."
+        }
+      ],
+      "work": [
+        "13-70(D-064): 내렸을 때 지도 bottom 0·양옆 띠 제거, 손잡이 줄 clip-path 가운데로(--sheet-down-inset), 범례를 줄 위로"
+      ],
+      "commits": []
+    },
+    {
       "version": "v0.8.0",
       "date": "2026-11-30",
       "title": "내 검증",
@@ -24,7 +39,8 @@
         "13-69(D-063): VerifyKit(손익분기·유동 세기·결정 노트), SavedSites 결정 노트 표, SiteBriefDialog·lib/siteBrief, TimeInsightsCard 내 영업시간, lib/siteWork(localStorage), 제안서 docs/FEATURE_PROPOSAL_2026-11-30.md"
       ],
       "commits": [
-        "cc371b5"
+        "cc371b5",
+        "e26d6a0"
       ]
     },
     {

@@ -632,6 +632,9 @@
     --sheet-ms: 340ms;
     /* 조건 바 아래 시작선 — 바가 두 줄(좁은 태블릿·긴 업종명·글자 확대)이 되면 잰 높이를 쓴다(Codex R1-2) */
     --dash-top: calc(var(--a3-gap) + var(--header-offset, var(--a3-bar-h)) + 12px);
+    /* 내렸을 때 손잡이 줄이 비켜 줄 왼쪽·오른쪽 폭 — 지도 저작권 표기(로고·축척, 약 222px)를 가리지 않게.
+       시트 왼쪽 끝은 max(여백, (화면 − 1200) / 2) 라 넓은 화면에서는 0 (13-70) */
+    --sheet-down-inset: max(0px, 240px - max(var(--a3-gap), (100vw - 1200px) / 2));
   }
 
   .app[data-layout="dashboard"] .panel {
@@ -643,11 +646,17 @@
     margin: 0 auto;
     border-bottom: 0;
     border-radius: 18px 18px 0 0;
-    transition: transform var(--sheet-ms) cubic-bezier(0.2, 0.8, 0.2, 1);
+    clip-path: inset(0 0 0 0 round 18px 18px 0 0);
+    transition: transform var(--sheet-ms) cubic-bezier(0.2, 0.8, 0.2, 1), clip-path var(--sheet-ms) ease;
   }
 
   .app[data-sheet="down"] .panel {
     transform: translateY(calc(100% - var(--sheet-peek)));
+  }
+
+  /* 내렸을 때 손잡이 줄은 가운데로 좁혀 양옆 아래 지도(저작권 표기)를 비운다. 끄는 동안은 원래 폭 */
+  .app[data-sheet="down"] .panel:not([data-dragging]) {
+    clip-path: inset(0 var(--sheet-down-inset) 0 var(--sheet-down-inset) round 18px 18px 0 0);
   }
 
   /* 끄는 동안은 손가락을 바로 따라간다(SheetHandle 이 inline transform) */
@@ -666,22 +675,9 @@
     display: none;
   }
 
-  /* 내렸을 때 지도는 손잡이 줄 위에서 끝난다 — 로고·축척·범례가 가리지 않게(mobile 시트와 같은 원칙, §19.1) */
-  .app[data-sheet="down"] .app__map {
-    bottom: var(--sheet-peek);
-  }
-
-  /* 넓은 화면에서 손잡이 줄 양옆을 채우는 띠 */
-  .app[data-sheet="down"]::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 2;
-    height: var(--sheet-peek);
-    border-top: 1px solid var(--color-map-ui-edge);
-    background: var(--color-surface);
+  /* 내렸을 때 지도는 화면 아래까지 — 손잡이 줄은 가운데만 덮고(위 clip-path), 범례는 손잡이 줄 위로 올린다 (13-70) */
+  .app[data-sheet="down"] .map__legend {
+    bottom: calc(var(--sheet-peek) + 10px);
   }
 
   /* 올렸을 때 지도 조작은 쉰다 — 범례·컨트롤은 시트 뒤라 숨기고, 양옆 지도를 누르면 시트가 내려간다(지도 클릭으로 위치가 바뀌지 않는다) */
