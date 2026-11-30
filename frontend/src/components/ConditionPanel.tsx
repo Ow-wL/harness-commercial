@@ -55,6 +55,7 @@ export function ConditionPanel({
   placesReady = false,
   method,
   methodFocus = 0,
+  businessFocus = 0,
   onMethodChange,
   radiusStep,
   radiusSummary,
@@ -87,6 +88,8 @@ export function ConditionPanel({
   method: LocationMethod
   /** mobile 지도 sheet에서 방법을 고르면 올린다 — 그 폼의 첫 입력칸으로 포커스 */
   methodFocus?: number
+  /** mobile 지도 시트의 "업종 고르기"를 누르면 올린다 — 업종 화면을 연다(13-68) */
+  businessFocus?: number
   onMethodChange: (method: LocationMethod) => void
   /** ③ 분석 반경 (8-D3 RadiusControl — 서버가 반경을 2개 이상 광고할 때만 App이 넘긴다) */
   radiusStep?: ReactNode
@@ -131,6 +134,11 @@ export function ConditionPanel({
   if (seenFocus !== methodFocus) {
     setSeenFocus(methodFocus)
     if (methodFocus && method !== 'map') setView('location')
+  }
+  const [seenBizFocus, setSeenBizFocus] = useState(businessFocus)
+  if (seenBizFocus !== businessFocus) {
+    setSeenBizFocus(businessFocus)
+    if (businessFocus) setView('business')
   }
   const catalog = businesses.status === 'ready' ? businesses.catalog : null
   const bizName = catalog?.groups.flatMap((g) => g.businesses).find((b) => b.code === bizCode)?.name ?? null
@@ -434,8 +442,9 @@ function LocationField({
   )
 }
 
-/** 첫 화면의 큰 줄 하나 (13-66, 시안 G): 고르기 전에는 "위치 고르기", 고른 뒤에는 작은 라벨 + 고른 값. 줄 전체가 버튼(::after) */
-function PickRow({
+/** 첫 화면의 큰 줄 하나 (13-66, 시안 G): 고르기 전에는 "위치 고르기", 고른 뒤에는 작은 라벨 + 고른 값. 줄 전체가 버튼(::after).
+ * mobile 지도 시트도 같은 줄을 쓴다(13-68) */
+export function PickRow({
   buttonRef,
   icon,
   label,
@@ -444,7 +453,7 @@ function PickRow({
   disabled,
   onClick,
 }: {
-  buttonRef: Ref<HTMLButtonElement>
+  buttonRef?: Ref<HTMLButtonElement>
   icon: 'map-pin' | 'store'
   label: string
   empty: string

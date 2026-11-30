@@ -41,7 +41,7 @@ export function StationRidershipBlock({ station }: { station: StationRidership }
         </div>
       </div>
       <figure className="time-chart" aria-label={`${station.name}역 ${DAY_LABEL[day]} 시간대별 하차`}>
-        <svg className="time-chart__svg" viewBox={`0 0 ${width} 72`} role="img" aria-hidden="true">
+        <svg className="time-chart__svg" viewBox={`0 0 ${width} 78`} role="img" aria-hidden="true">
           <title>시간대별 하차</title>
           {d.alight.map((v, i) => {
             const height = (v / max) * 56
@@ -50,7 +50,7 @@ export function StationRidershipBlock({ station }: { station: StationRidership }
             )
           })}
           {[1, 7, 13, 18].map((i) => (                                   // 6·12·18·23시 — 끝 칸(24시 후)은 잘려서 쓰지 않는다
-            <text key={i} className="time-chart__tick" x={i * 12 + 1} y={70}>
+            <text key={i} className="time-chart__tick" x={i * 12 + 1} y={75}>
               {station.bands[i]}
             </text>
           ))}

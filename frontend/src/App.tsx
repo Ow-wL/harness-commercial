@@ -14,9 +14,8 @@ import { AnalysisLoading } from './components/AnalysisStatus.tsx'
 import { BandPeek } from './components/AttentionBand.tsx'
 import { ComparePanel, CompareSheet } from './components/ComparePanel.tsx'
 import { CompareDetail, CompareResult, StoreSideSwitch } from './components/CompareResult.tsx'
-import { ConditionPanel, type BusinessesState } from './components/ConditionPanel.tsx'
-import { LocationMethodSwitch, type LocationMethod } from './components/LocationMethodSwitch.tsx'
-import { availableMethod } from './lib/locationSearch.ts'
+import { ConditionPanel, PickRow, type BusinessesState } from './components/ConditionPanel.tsx'
+import type { LocationMethod } from './components/LocationMethodSwitch.tsx'
 import { ErrorBlock } from './components/ErrorBlock.tsx'
 import { Icon } from './components/Icon.tsx'
 import { MapErrorBoundary } from './components/MapErrorBoundary.tsx'
@@ -247,6 +246,8 @@ function App() {
   // 패널 화면으로 가서 그 폼의 첫 입력칸으로 포커스(methodFocus를 올린다, B5)
   const [locationMethod, setLocationMethod] = useState<LocationMethod>('map')
   const [methodFocus, setMethodFocus] = useState(0)
+  // mobile 지도 시트의 "업종 고르기" → 패널의 업종 화면(13-68)
+  const [businessFocus, setBusinessFocus] = useState(0)
   // 고른 좌표의 참고 주소가 실제로 있는지 — 있으면 위치 요약에서 좌표를 접는다. ReferenceAddress와 같은 캐시라 조회는 1회
   const pickedAddress = useReferenceAddress(sdk, location)
   // 반경 안 동종 점포 (4차): 분석 성공 뒤 같은 좌표·업종으로 따로 조회한다. null = 분석 결과 없음
@@ -1690,6 +1691,7 @@ function App() {
           placesReady={placesReady}
           method={locationMethod}
           methodFocus={methodFocus}
+          businessFocus={businessFocus}
           onMethodChange={setLocationMethod}
           radiusStep={radiusControl}
           radiusSummary={formatRadius(radius)}
@@ -1973,32 +1975,46 @@ function App() {
             <>
               {restoreButton(false)}
               <p className="map-sheet__title">어디에 열까요?</p>
-              <p className="map-sheet__text">
-                {location ? (
-                  // 분석 전에는 행정동을 모른다(backend가 판정) — 고른 좌표만 보여 준다
-                  <>
-                    선택됨 · <span className="mono">{location.lat}, {location.lng}</span>
-                  </>
-                ) : (
-                  '지도를 눌러 위치를 고르세요'
-                )}
-              </p>
-              {/* 참고 주소 한 줄(말줄임, 작은 높이에서는 숨김 — ReferenceAddress.css). 좌표 키가 패널·결과와 같아 조회는 1회 */}
-              <ReferenceAddress sdk={sdk} point={location} />
-              {/* 조건 패널과 같은 segmented·같은 상태 (B5): 주소·좌표를 누르면 패널로 가서 그 폼을 바로 연다 */}
-              <LocationMethodSwitch
-                // 주소 기능이 꺼지면 조건 패널처럼 지도 안내로 본다
-                value={availableMethod(locationMethod, searchApi !== null, placesReady)}
-                addressReady={searchApi !== null}
-                placesReady={placesReady}
-                disabled={analyzing}
-                onChange={(m) => {
-                  setLocationMethod(m)
-                  if (m === 'map') return
-                  setMobileScreen('panel')
-                  setMethodFocus((n) => n + 1)
-                }}
-              />
+              {/* 13-68: 조건 패널 첫 화면과 같은 두 줄. 위치 줄은 패널의 위치 화면(검색·좌표·현재 위치), 업종 줄은 업종 화면을 연다.
+                  지도를 눌러 고르는 흐름은 그대로(이 화면에서 바로) */}
+              <div className="map-sheet__rows">
+                <PickRow
+                  icon="map-pin"
+                  label="위치"
+                  empty="위치 고르기"
+                  value={
+                    location ? (
+                      pickedAddress?.roadAddress ?? pickedAddress?.jibunAddress ? (
+                        <ReferenceAddress sdk={sdk} point={location} />
+                      ) : (
+                        <span className="location__value">
+                          <span className="mono">
+                            {location.lat}, {location.lng}
+                          </span>
+                        </span>
+                      )
+                    ) : null
+                  }
+                  disabled={analyzing}
+                  onClick={() => {
+                    setLocationMethod('search')
+                    setMobileScreen('panel')
+                    setMethodFocus((n) => n + 1)
+                  }}
+                />
+                <PickRow
+                  icon="store"
+                  label="업종"
+                  empty="업종 고르기"
+                  value={heatBizName}
+                  disabled={analyzing || businesses.status !== 'ready'}
+                  onClick={() => {
+                    setMobileScreen('panel')
+                    setBusinessFocus((n) => n + 1)
+                  }}
+                />
+              </div>
+              {!location && <p className="map-sheet__text">지도를 눌러도 위치를 고를 수 있어요</p>}
               {/* ① 위치 안내 (묶음 D): 시트의 segmented 바로 아래. 패널 화면의 같은 단계와 한 번에 하나만 보인다.
                   "다음"은 ②(업종 select 아래)가 있는 패널 화면으로 함께 간다 — 지도 화면에 남으면 ②가 숨겨진 패널에 있어 안내가 사라진다(9-R2).
                   지도를 눌러 실제로 위치를 고르는 흐름은 그대로(화면 유지, "이 위치로 계속"으로 패널) */}
@@ -2015,12 +2031,15 @@ function App() {
                   onDismiss={conditionCoach.onDismiss}
                 />
               )}
+              {/* 둘 다 고르면 시트에서 바로 분석 — 결과는 이 시트의 요약과 패널 화면에 */}
               <button
                 type="button"
-                className={`button ${location ? 'button--primary' : 'button--secondary'}`}
-                onClick={() => setMobileScreen('panel')}
+                className="button button--primary"
+                disabled={!location || !bizCode || analyzing}
+                aria-busy={analyzing || undefined}
+                onClick={runAnalysis}
               >
-                {location ? '이 위치로 계속' : '조건 입력'}
+                {analyzing ? '분석 중…' : '분석하기'}
               </button>
             </>
           )}

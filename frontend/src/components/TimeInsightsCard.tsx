@@ -43,7 +43,7 @@ export function TimeInsightsCard({ analysis, insights }: { analysis: AnalyzeResp
       </div>
       <div className="time-card__body">
         <figure className="time-chart" aria-label={`${inflow.gu_name} 시간대별 유입`}>
-          <svg className="time-chart__svg" viewBox="0 0 240 72" role="img" aria-hidden="true">
+          <svg className="time-chart__svg" viewBox="0 0 240 78" role="img" aria-hidden="true">
             <title>시간대별 유입</title>
             {inflow.by_hour.map((v, h) => {
               const height = max > 0 ? (v / max) * 56 : 0
@@ -60,7 +60,7 @@ export function TimeInsightsCard({ analysis, insights }: { analysis: AnalyzeResp
               )
             })}
             {[0, 6, 12, 18].map((h) => (
-              <text key={h} className="time-chart__tick" x={h * 10 + 1} y={70}>
+              <text key={h} className="time-chart__tick" x={h * 10 + 1} y={75}>
                 {h}시
               </text>
             ))}

@@ -75,3 +75,24 @@
     inset: -14px -6px;
   }
 }
+
+/* 13-68: 점검에서 44px 에 못 미친 글자 버튼들 — 보이는 글자 크기는 그대로, 누르는 높이만 */
+@media (max-width: 639px), (pointer: coarse) {
+  .overall__help-toggle,
+  .ai-card__link,
+  .link-button,
+  .time-card__daybtn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .time-card__daybtn {
+    padding: 0 14px;
+  }
+
+  .overall__help-toggle,
+  .ai-card__link {
+    white-space: nowrap;
+  }
+}

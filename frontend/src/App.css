@@ -906,3 +906,23 @@
     height: 44px;
   }
 }
+
+/* 13-68: mobile 지도 시트의 두 줄(조건 패널 첫 화면과 같은 PickRow) */
+.map-sheet__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.map-sheet__rows .pick-row {
+  min-height: 60px;
+  padding-block: 10px;
+}
+
+.map-sheet__rows .pick-row__value .reference-address {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

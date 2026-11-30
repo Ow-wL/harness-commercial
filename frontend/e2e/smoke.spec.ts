@@ -104,7 +104,7 @@ test('모바일 375 — 분석 전 시트의 참고 주소는 보이고, 결과 
   await chooseCoordinates(page, BUPYEONG)
   const sheetAddress = page.locator('.map-sheet .reference-address')
   await expect(sheetAddress).toHaveCount(1)
-  await expect(sheetAddress).toHaveCSS('display', 'block')
+  await expect(sheetAddress).not.toHaveCSS('display', 'none')                // 13-68: 시트 위치 줄 안(한 줄 말줄임)
   await analyzePcBang(page)
   await page.getByRole('button', { name: '지도 보기' }).click()
   await expect(page.locator('.map-sheet__value')).toHaveText('62.3')

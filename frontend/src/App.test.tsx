@@ -191,7 +191,9 @@ function nearbyCalls(fetchMock: Mock) {
   return fetchMock.mock.calls.filter(([url]) => url === '/nearby-stores')
 }
 
-const analyzeButton = () => screen.getByRole('button', { name: /분석하기|분석 중/ })
+/** 조건 패널 안(13-68: mobile 지도 시트에도 같은 이름의 "분석하기"가 있다) — 패널이 없는 화면이면 화면 전체 */
+const inConditions = () => within(document.querySelector<HTMLElement>('section.conditions') ?? document.body)
+const analyzeButton = () => inConditions().getByRole('button', { name: /분석하기|분석 중/ })
 
 /**
  * A3 결과 탭(요약 · 주변 점포 · 상세 근거): 점포 목록은 "주변 점포", 비교 점수 표·주의할 점·데이터 출처는 "상세 근거" 탭에 있고
@@ -224,14 +226,14 @@ const findScoreTable = () => findInTab(EVIDENCE_TAB, 'table', SCORE_TABLE)
 /** 13-66(시안 G): 조건 패널 첫 화면의 줄 버튼 — 고르기 전 "업종 고르기", 고른 뒤 "업종 바꾸기" */
 const BIZ_ROW = /^업종 (고르기|바꾸기)/
 const LOCATION_ROW = /^위치 (고르기|바꾸기)/
-const bizRow = () => screen.getByRole('button', { name: BIZ_ROW })
-const queryBizRow = () => screen.queryByRole('button', { name: BIZ_ROW })
+const bizRow = () => inConditions().getByRole('button', { name: BIZ_ROW })
+const queryBizRow = () => inConditions().queryByRole('button', { name: BIZ_ROW })
 const conditionsPanel = () => screen.getByRole('region', { name: '분석 조건' })
 const BIZ_NAME: Record<string, string> = { G20405: '편의점', R10406: 'PC방', R10407: '노래방' }
 
 /** 업종 고르기: 줄을 누르고 업종 화면에서 그 업종 버튼 — 고르면 첫 화면으로 돌아온다 */
 async function pickBusiness(code = 'R10406') {
-  const row = await screen.findByRole('button', { name: BIZ_ROW })
+  const row = await inConditions().findByRole('button', { name: BIZ_ROW })
   await waitFor(() => expect(row).toBeEnabled())
   fireEvent.click(row)
   fireEvent.click(within(conditionsPanel()).getByRole('button', { name: BIZ_NAME[code]! }))
@@ -239,7 +241,7 @@ async function pickBusiness(code = 'R10406') {
 
 /** 위치 화면 열기(검색창·좌표 입력이 있는 곳). 이미 열려 있으면 그대로 */
 function openLocation() {
-  const row = screen.queryByRole('button', { name: LOCATION_ROW })
+  const row = inConditions().queryByRole('button', { name: LOCATION_ROW })
   if (row) fireEvent.click(row)
 }
 
@@ -379,7 +381,7 @@ describe('분석 흐름', () => {
     expect(screen.getByText('위치를 먼저 선택하세요')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: '지도 클릭: 부평역' }))
-    expect(screen.getByText('37.4894, 126.7246', { selector: '.location__value .mono' })).toBeInTheDocument()
+    expect(inConditions().getByText('37.4894, 126.7246', { selector: '.location__value .mono' })).toBeInTheDocument()
     expect(analyzeButton()).toBeDisabled()
     expect(screen.getByText('업종을 선택하세요')).toBeInTheDocument()
 
@@ -399,7 +401,7 @@ describe('분석 흐름', () => {
     submit.focus()
     fireEvent.click(submit)
 
-    expect(screen.getByText('37.4894, 126.7246', { selector: '.location__value .mono' })).toBeInTheDocument()
+    expect(inConditions().getByText('37.4894, 126.7246', { selector: '.location__value .mono' })).toBeInTheDocument()
     expect(screen.getByTestId('map')).toHaveAttribute('data-selected', '37.4894,126.7246')
     expect(document.activeElement).toHaveAccessibleName('위치 바꾸기')
     expect(screen.queryByLabelText('위도')).not.toBeInTheDocument()
@@ -461,8 +463,8 @@ describe('분석 흐름', () => {
     const { container } = render(<App />)
     await selectBupyeongPcBang()
     const sheet = () => container.querySelector<HTMLElement>('.map-sheet')!
-    // 분석 전: 행정동은 아직 모른다 → 고른 좌표만
-    expect(sheet()).toHaveTextContent('선택됨 · 37.4894, 126.7246')
+    // 분석 전: 행정동은 아직 모른다 → 위치 줄에 고른 좌표만(13-68 두 줄)
+    expect(sheet()).toHaveTextContent('위치 바꾸기37.4894, 126.7246')
 
     fireEvent.click(analyzeButton())
     await screen.findByRole('heading', { level: 1, name: '부평구 부평1동 · PC방 분석' })
@@ -479,7 +481,7 @@ describe('분석 흐름', () => {
 
     // 새 위치: 이전 행정동 이름·역 정보가 남지 않고 새 좌표가 보인다
     fireEvent.click(screen.getByRole('button', { name: '지도 클릭: 송도' }))
-    expect(sheet()).toHaveTextContent('선택됨 · 37.392512, 126.639034')
+    expect(sheet()).toHaveTextContent('위치 바꾸기37.392512, 126.639034')
     expect(sheet()).not.toHaveTextContent('부평')
     expect(screen.queryByRole('group', { name: '분석 조건' })).not.toBeInTheDocument()
   })
@@ -1612,7 +1614,7 @@ describe('단일 위치 참고 주소 (7-B2, docs/ADDRESS_DESIGN.md §5.2 B·§5
     expect(sdkMock.reverseCalls).toHaveLength(2)
     await respond(1, 200, { v2: { status: { code: 3, name: 'no results', message: '' }, results: [] } })
     expect(addressLines()).toHaveLength(0)
-    expect(screen.getByText('37.4891, 126.7236', { selector: '.location__value .mono' })).toBeInTheDocument()
+    expect(inConditions().getByText('37.4891, 126.7236', { selector: '.location__value .mono' })).toBeInTheDocument()
 
     // 조회 실패(ERROR): 줄 없음, 분석은 정상
     fireEvent.click(screen.getByRole('button', { name: '지도 클릭: 송도' }))
@@ -1668,17 +1670,18 @@ describe('단일 위치 참고 주소 (7-B2, docs/ADDRESS_DESIGN.md §5.2 B·§5
     beforeEach(() => {
       vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(max-width: 639px)', media: q }))
     })
-    it('"선택됨 · 좌표" 아래 참고 주소 줄이 붙고, 결과 뒤에도 같은 캐시를 쓴다', async () => {
+    it('위치 줄에 참고 주소가 보이고, 결과 뒤에도 같은 캐시를 쓴다 (13-68 두 줄)', async () => {
       mockApi({ analyze: [ok(fixture)], nearby: [ok(nearbyFixture)] })
       const { container } = render(<App />)
       sdkReady()
       fireEvent.click(screen.getByRole('button', { name: '지도 클릭: 부평역' }))
       await respond(0, 200, okResponse)
       const sheet = container.querySelector<HTMLElement>('.map-sheet')!
-      expect(sheet).toHaveTextContent('선택됨 · 37.4894, 126.7246')
+      expect(within(sheet).getByRole('button', { name: '위치 바꾸기' })).toBeInTheDocument()
       expect(within(sheet).getByTestId('reference-address')).toHaveTextContent('참고 주소 · 인천광역시 부평구 광장로 16 부평민자역사 (NAVER 지도)')
-      fireEvent.click(within(sheet).getByRole('button', { name: '이 위치로 계속' }))
-      await pickBusiness('R10406')
+      await waitFor(() => expect(within(sheet).getByRole('button', { name: '업종 고르기' })).toBeEnabled())
+      fireEvent.click(within(sheet).getByRole('button', { name: '업종 고르기' }))           // 패널의 업종 화면으로
+      fireEvent.click(within(conditionsPanel()).getByRole('button', { name: 'PC방' }))
       fireEvent.click(analyzeButton())
       await findList('PC방 점포 목록')
       fireEvent.click(screen.getAllByRole('button', { name: '지도 보기' })[0]!)
@@ -2018,7 +2021,7 @@ describe('단일 위치 주소 검색 (7-B4, docs/ADDRESS_DESIGN.md §5.2 A)', (
     fireEvent.click(item)
     // 13-66: 고르면 첫 화면으로 돌아와 위치 줄로 포커스 — 줄에 고른 좌표(참고 주소 전). 위치 화면·결과 목록은 닫힌다, 분석 요청 없음
     expect(document.activeElement).toHaveAccessibleName('위치 바꾸기')
-    expect(screen.getByText(`${lat}, ${lng}`, { selector: '.location__value .mono' })).toBeInTheDocument()
+    expect(inConditions().getByText(`${lat}, ${lng}`, { selector: '.location__value .mono' })).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: /검색 결과/ })).not.toBeInTheDocument()
     expect(searchBox()).not.toBeInTheDocument()
     expect(screen.getByTestId('map')).toHaveAttribute('data-selected', `${lat},${lng}`)
@@ -2038,36 +2041,34 @@ describe('단일 위치 주소 검색 (7-B4, docs/ADDRESS_DESIGN.md §5.2 A)', (
     expect(sdkMock.geocodeCalls).toHaveLength(1)
   })
 
-  it('mobile 지도 sheet에도 같은 segmented — 주소·좌표를 누르면 패널 화면으로 가서 그 폼의 첫 입력칸으로 포커스 (B5)', () => {
+  it('mobile 지도 sheet의 두 줄 — "위치 고르기"는 패널의 위치 화면(검색창 포커스), "업종 고르기"는 업종 화면 (13-68)', async () => {
     mockApi()
     render(<App />)
     sdkReady()
     const app = document.querySelector<HTMLElement>('.app')!
     const sheet = () => within(document.querySelector<HTMLElement>('.map-sheet')!)
-    const sheetMethods = sheet().getByRole('group', { name: '위치 입력 방법' })
-    expect(within(sheetMethods).getAllByRole('button').map((b) => b.textContent)).toEqual(['지도에서 고르기', '주소로 찾기', '좌표 입력'])
+    expect(sheet().queryByRole('group', { name: '위치 입력 방법' })).toBeNull()       // 입력 방법 묶음은 패널의 위치 화면 안
     expect(app).toHaveAttribute('data-screen', 'map')
 
-    fireEvent.click(sheet().getByRole('button', { name: '좌표 입력' }))
-    expect(app).toHaveAttribute('data-screen', 'panel')
-    expect(document.activeElement).toBe(within(conditions()).getByLabelText('위도'))
-    expect(within(conditions()).getByRole('button', { name: '좌표 입력' })).toHaveAttribute('aria-pressed', 'true')
-
-    // 패널의 "지도에서 고르기" → 지도 화면, sheet도 같은 방법이 눌린 상태
-    fireEvent.click(within(conditions()).getByRole('button', { name: '지도에서 고르기' }))
-    expect(app).toHaveAttribute('data-screen', 'map')
-    expect(sheet().getByRole('button', { name: '지도에서 고르기' })).toHaveAttribute('aria-pressed', 'true')
-
-    fireEvent.click(sheet().getByRole('button', { name: '주소로 찾기' }))
+    fireEvent.click(sheet().getByRole('button', { name: '위치 고르기' }))
     expect(app).toHaveAttribute('data-screen', 'panel')
     expect(document.activeElement).toBe(within(conditions()).getByRole('textbox', { name: '주소' }))
+
+    // 패널의 "지도에서 고르기" → 지도 화면
+    fireEvent.click(within(conditions()).getByRole('button', { name: '지도에서 고르기' }))
+    expect(app).toHaveAttribute('data-screen', 'map')
+
+    await waitFor(() => expect(sheet().getByRole('button', { name: '업종 고르기' })).toBeEnabled())
+    fireEvent.click(sheet().getByRole('button', { name: '업종 고르기' }))
+    expect(app).toHaveAttribute('data-screen', 'panel')
+    expect(within(conditions()).getByRole('button', { name: 'PC방' })).toBeInTheDocument()
   })
 
   it('참고 주소가 없으면 좌표를 접지 않는다 — 좌표가 유일한 요약', () => {
     mockApi()
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: '지도 클릭: 부평역' }))
-    expect(screen.getByText('37.4894, 126.7246', { selector: '.location__value .mono' })).toBeVisible()
+    expect(inConditions().getByText('37.4894, 126.7246', { selector: '.location__value .mono' })).toBeVisible()
     expect(within(conditions()).queryByRole('button', { name: '좌표' })).not.toBeInTheDocument()
   })
 
@@ -3481,14 +3482,14 @@ describe('첫 방문 안내 (묶음 D, docs/ONBOARDING_DESIGN.md)', () => {
       vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(max-width: 639px)', media: q }))
     })
 
-    it('① 위치 안내는 지도 화면 시트의 segmented 아래에도 붙고, 위치를 고르면 ②는 패널에 있다', async () => {
+    it('① 위치 안내는 지도 화면 시트의 두 줄 아래에도 붙고, 위치를 고르면 ②는 패널에 있다', async () => {
       firstVisit()
       mockApi()
       render(<App />)
       const inSheet = within(sheet()).getByRole('status', COACH)
       expect(inSheet).toHaveTextContent('1/3')
-      // 시트 안 말풍선은 segmented(위치 입력 방법) 바로 다음이다
-      expect(inSheet.previousElementSibling).toBe(within(sheet()).getByRole('group', { name: '위치 입력 방법' }))
+      // 시트 안 말풍선은 두 줄 아래 안내("지도를 눌러도…") 바로 다음이다(13-68)
+      expect(inSheet.previousElementSibling).toHaveClass('map-sheet__text')
       fireEvent.click(screen.getByRole('button', { name: '지도 클릭: 부평역' }))
       expect(within(sheet()).queryByRole('status', COACH)).toBeNull()
       expect(coachInConditions()).toHaveTextContent('2/3')
@@ -4200,11 +4201,11 @@ describe('장소 이름으로 찾기 (12-14, 계획 1-6, D-036) — 서버가 /h
     mockApi()
     render(<App />)
     await waitFor(() => expect(bizRow()).toBeEnabled())
-    expect(method('장소 이름')).toBeNull()
-    expect(screen.getAllByRole('group', { name: '위치 입력 방법' })).toHaveLength(1)   // mobile 시트 — 조건 패널의 것은 위치 화면 안(13-66)
+    expect(screen.queryAllByRole('group', { name: '위치 입력 방법' })).toHaveLength(0)   // 입력 방법은 패널의 위치 화면 안뿐(13-66·13-68)
     openLocation()
+    expect(method('장소 이름')).toBeNull()
     expect(screen.queryByRole('textbox', { name: '장소 이름' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('group', { name: '위치 입력 방법' })).toHaveLength(2)   // 조건 패널 + mobile 시트, 둘 다 없음
+    expect(screen.getAllByRole('group', { name: '위치 입력 방법' })).toHaveLength(1)
   })
 
   it('광고하면 "장소 이름" 검색창이 있고, 검색 결과를 고르면 그 좌표가 위치가 된다(분석 없음, /places 1회). 주소 안내는 장소 이름을 가리킨다', async () => {
@@ -4213,7 +4214,6 @@ describe('장소 이름으로 찾기 (12-14, 계획 1-6, D-036) — 서버가 /h
     // 13-66: 위치 화면을 열면 검색창이 바로 있다(mobile 시트의 입력 방법에는 "장소 이름"이 있다)
     openLocation()
     fireEvent.change(await screen.findByRole('textbox', { name: '장소 이름' }), { target: { value: '부평역' } })
-    expect(within(screen.getAllByRole('group', { name: '위치 입력 방법' })[1]!).getByRole('button', { name: '장소 이름' })).toBeInTheDocument()
     fireEvent.submit(screen.getByRole('search', { name: '장소 이름 검색' }))
     const list = await screen.findByRole('list', { name: /검색 결과 1건/ })
     fireEvent.click(within(list).getByRole('button'))

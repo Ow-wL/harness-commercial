@@ -32,3 +32,27 @@
   font-size: 14px;
   color: var(--color-text-muted);
 }
+
+/* 13-68: 좁은 화면에서는 칩을 한 줄로(옆으로 밀어 보기), 괄호 설명은 숨긴다 — 칩이 4개면 네 줄을 차지해 본 내용이 밀렸다 */
+@media (max-width: 639px) {
+  .gaps {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gaps::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gaps__label,
+  .gaps__item {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .gaps__detail {
+    display: none;
+  }
+}
