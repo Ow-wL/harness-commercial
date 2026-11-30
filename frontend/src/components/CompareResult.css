@@ -603,3 +603,28 @@
 @media print {
   .compare__view-switch { display: none; }
 }
+
+/* ⑧ 비교 근거표 (13-72, D-066) */
+.compare-evidence td {
+  vertical-align: top;
+}
+
+.compare-evidence__raw-label {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.compare-evidence__notes {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.compare-evidence__mine-title {
+  margin: 16px 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}

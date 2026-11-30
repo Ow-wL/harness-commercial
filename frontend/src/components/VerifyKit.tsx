@@ -14,7 +14,10 @@ import {
   type FlowCount,
   type SiteWork,
 } from '../lib/siteWork.ts'
+import type { NearbyStoresResponse } from '../api/schemas.ts'
+import { ContractBlock } from './ContractBlock.tsx'
 import { NoteInterview } from './NoteInterview.tsx'
+import { RivalsBlock } from './RivalsBlock.tsx'
 import './VerifyKit.css'
 
 /** 조건 키의 기록을 읽고 바꾸면 바로 저장한다. 키가 바뀌면(다른 후보) 그 기록으로 */
@@ -44,6 +47,7 @@ export function VerifyKit({
   saved,
   onBrief,
   ai = null,
+  stores = null,
 }: {
   conditionKey: string
   /** 이 조건이 보관함에 있는지 — 없으면 "보관하면 나란히 볼 수 있어요" 안내 */
@@ -52,6 +56,8 @@ export function VerifyKit({
   onBrief?: () => void
   /** 13-71 결정 노트 AI 초안 — 서버가 AI 를 광고할 때만(업종 코드·구 이름). 없으면 인터뷰는 "그대로 옮기기"만 */
   ai?: { bizCode: string; gu: string | null } | null
+  /** ⑥ 직접 경쟁점 고르기 목록 — 반경 안 같은 업종 점포(가까운 순). 아직 없으면 직접 적기만 */
+  stores?: NearbyStoresResponse['stores'] | null
 }) {
   const [work, setWork] = useSiteWork(conditionKey)
   return (
@@ -66,6 +72,8 @@ export function VerifyKit({
       </div>
       <BreakEvenBlock value={work.breakEven} counts={work.counts} onChange={(breakEven) => setWork({ ...work, breakEven })} />
       <FlowCounter counts={work.counts} onChange={(counts) => setWork({ ...work, counts })} />
+      <RivalsBlock rivals={work.rivals} stores={stores} onChange={(rivals) => setWork({ ...work, rivals })} />
+      <ContractBlock value={work.contract} onChange={(contract) => setWork({ ...work, contract })} />
       <DecisionBlock value={work.decision} onChange={(decision) => setWork({ ...work, decision })}>
         <NoteInterview work={work} ai={ai} onApply={(fields) => setWork({ ...work, decision: { ...work.decision, ...fields } })} />
       </DecisionBlock>

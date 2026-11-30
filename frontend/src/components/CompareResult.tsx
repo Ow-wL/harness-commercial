@@ -41,6 +41,8 @@ import type { FieldNote, FieldNotes } from '../lib/fieldNotes.ts'
 import { TabRevealContext, useResultTabs, useTabIdBase, type TabDef } from '../lib/resultTabs.ts'
 import { TabList, TabPanel } from './ResultTabs.tsx'
 import { RadarChart } from './RadarChart.tsx'
+import { evidenceRows, myEvidenceRows } from '../lib/compareEvidence.ts'
+import type { SiteWork } from '../lib/siteWork.ts'
 import './CompareResult.css'
 
 type Indicator = EngineResult['지표'][number]
@@ -64,9 +66,12 @@ export function CompareResult({
   onEnd,
   onChangeConditions,
   addresses,
+  myWork,
 }: {
   a: AnalyzeResponse
   b: AnalyzeResponse
+  /** ⑧ 비교 근거표의 "내가 확인한 것" — 두 위치 조건 키의 이 브라우저 기록(13-72) */
+  myWork?: { a: SiteWork; b: SiteWork }
   /** 반경 안 같은 업종 점포 — 고른 기준 위치 하나 (5차-B5, App이 기준 전환과 함께 넘긴다) */
   nearby?: ReactNode
   onShowDetail: (side: CompareSide) => void
@@ -197,6 +202,7 @@ export function CompareResult({
           </TabPanel>
           <TabPanel tab="evidence" selected={tab} idBase={idBase}>
             <ScoreComparison a={a} b={b} />
+            <CompareEvidence a={a} b={b} myWork={myWork} />
             <NotComputed a={a} b={b} />
             <Warnings a={a} b={b} />
             <RawValues a={a} b={b} />
@@ -614,6 +620,98 @@ function ScoreComparison({ a, b }: { a: AnalyzeResponse; b: AnalyzeResponse }) {
         차이도 백분위 차이로 크게 나타날 수 있습니다. 관점·종합 점수에 미치는 영향은 적용 가중치에 따라 달라지므로, 원시값도
         함께 확인하세요. 미산출 관점은 0점으로 보지 않고 차이를 계산하지 않습니다.
       </p>
+    </section>
+  )
+}
+
+/**
+ * ⑧ 비교 근거표 (13-72, D-066): 관점마다 점수 차이를 읽을 때 알아 둘 사실(같은 자료·미산출·자료 단위·작은 차이)과 대표 원시값 한 쌍,
+ * 그리고 두 위치에서 내가 직접 확인한 것. 어느 위치가 낫다는 판정은 하지 않는다.
+ */
+function CompareEvidence({ a, b, myWork }: { a: AnalyzeResponse; b: AnalyzeResponse; myWork?: { a: SiteWork; b: SiteWork } }) {
+  const titleId = useId()
+  const rows = evidenceRows(a, b)
+  const mine = myWork ? myEvidenceRows(myWork.a, myWork.b) : null
+  const anyMine = mine?.some((r) => r.a !== '—' || r.b !== '—') ?? false
+  return (
+    <section className="compare__section" aria-labelledby={titleId}>
+      <h2 id={titleId} className="compare__section-title">
+        비교 근거표 — 이 차이를 어떻게 읽을지
+      </h2>
+      <p className="result-section__note">
+        점수 차이마다 그 값이 어디서 왔는지와 읽을 때 조심할 점을 적었습니다. 관점 점수는 세부지표 여러 개를 합친 값이라, 대표 값 하나와 차이의 방향이 다를 수 있습니다. 어느 위치가 낫다는 판정이 아닙니다.
+      </p>
+      <div className="table-scroll">
+        <table className="data-table compare-table compare-evidence">
+          <caption className="visually-hidden">관점별 비교 근거: A {locationName(a.context)}, B {locationName(b.context)}</caption>
+          <thead>
+            <tr>
+              <th scope="col">관점</th>
+              <th scope="col">차이 (A−B)</th>
+              <th scope="col">대표 값 A / B</th>
+              <th scope="col">읽을 때</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key}>
+                <th scope="row">
+                  {r.label}
+                  <span className="compare-table__sub">{r.unit}</span>
+                </th>
+                <td className="num">
+                  {r.diff ? <span aria-label={r.diff.spoken}>{r.diff.text}</span> : <span className="compare-table__missing">—</span>}
+                </td>
+                <td>
+                  <span className="compare-table__sub compare-evidence__raw-label">{r.raw.label}</span>
+                  A {r.raw.a}
+                  <br />B {r.raw.b}
+                </td>
+                <td>
+                  <ul className="compare-evidence__notes">
+                    {r.notes.map((n) => (
+                      <li key={n}>{n}</li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {mine && (
+        <>
+          <h3 className="compare-evidence__mine-title">내가 직접 확인한 것</h3>
+          {anyMine ? (
+            <div className="table-scroll">
+              <table className="data-table compare-table">
+                <caption className="visually-hidden">두 위치에서 내가 직접 확인한 것</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">항목</th>
+                    <th scope="col">A</th>
+                    <th scope="col">B</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mine.map((r) => (
+                    <tr key={r.label}>
+                      <th scope="row">{r.label}</th>
+                      <td>{r.a}</td>
+                      <td>{r.b}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="result-section__note">
+              아직 기록이 없습니다. A·B 전체 결과의 "내 검증" 탭에서 손익분기·현장 유동·직접 경쟁점·계약 전 확인을 적으면 여기에 나란히 보입니다.
+            </p>
+          )}
+          <p className="result-section__note">이 기록은 이 브라우저에만 있고 점수에는 쓰지 않습니다.</p>
+        </>
+      )}
     </section>
   )
 }

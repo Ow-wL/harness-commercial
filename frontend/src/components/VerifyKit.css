@@ -410,3 +410,137 @@
     display: none;
   }
 }
+
+/* ⑥ 직접 경쟁점 · ⑦ 계약 전 확인 (13-72, D-066) */
+.rivals__add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rivals__add-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rivals__select,
+.rivals__typed {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.rivals__list,
+.contract__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rivals__item,
+.contract__item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+}
+
+.rivals__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.rivals__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.rivals__dist {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.rivals__visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.rivals__visited input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-accent);
+}
+
+.rivals__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 12px;
+}
+
+.rivals__label {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.contract__item--ok {
+  border-color: var(--color-accent-subtle);
+}
+
+.contract__item--issue {
+  border-color: var(--color-warning-border, var(--color-warning));
+}
+
+.contract__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.contract__where {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.contract__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.contract__date {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.contract__memo {
+  min-height: 44px;
+}
+
+@media print {
+  .rivals__add,
+  .rivals__item .verify__remove {
+    display: none;
+  }
+}

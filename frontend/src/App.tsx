@@ -1515,6 +1515,7 @@ function App() {
             onEnd={endCompare}
             onChangeConditions={cancelAnalysis}
             addresses={{ A: addressOf(result), B: addressOf(compare.response) }}
+            myWork={analysis.status === 'success' ? { a: readSiteWork(cacheKey(analysis.request)), b: readSiteWork(cacheKey(compare.request)) } : undefined}
           />
         </>
       )
@@ -1653,6 +1654,7 @@ function App() {
               saved={savedSites.some((s) => s.key === cacheKey(analysis.request))}
               onBrief={() => setBriefOpen(true)}
               ai={aiReady ? { bizCode: analysis.request.biz_code, gu: analysis.response.context.gu_name } : null}
+              stores={nearby?.status === 'success' ? nearby.data.stores : null}
             />
           ) : null
         }

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { contractIds } from '../content/contractChecks.ts'
 import { FIELD_CHECK_COUNT } from '../content/fieldChecks.ts'
 import { dataVersionLabel } from '../lib/dataVersion.ts'
 import { doneCount, readFieldNotes } from '../lib/fieldNotes.ts'
 import { formatRadius, formatScore } from '../lib/format.ts'
 import { gradeLabel, gradeOf } from '../lib/grade.ts'
 import type { SavedSite } from '../lib/savedSites.ts'
-import { breakEven, DECISION_STATUS_LABEL, flowLine, hasDecision, readSiteWork } from '../lib/siteWork.ts'
+import { breakEven, contractSummary, DECISION_STATUS_LABEL, flowLine, hasDecision, readSiteWork, rivalSummary } from '../lib/siteWork.ts'
 import { Icon } from './Icon.tsx'
 import './SavedSites.css'
 
@@ -289,6 +290,20 @@ function DecisionTable({ sites, onReanalyze }: { sites: readonly SavedSite[]; on
       render: (i) => {
         const c = works[i]!.counts
         return c.length === 0 ? cell('') : c.slice(0, 3).map((x) => <span key={x.id} className="saved__flow">{flowLine(x)}</span>)
+      },
+    },
+    {
+      head: '직접 경쟁점',
+      render: (i) => {
+        const s = rivalSummary(works[i]!.rivals)
+        return s.count ? `${s.count}곳 · 가 봄 ${s.visited}곳` : cell('')
+      },
+    },
+    {
+      head: '계약 전 확인',
+      render: (i) => {
+        const s = contractSummary(works[i]!.contract, contractIds())
+        return s.ok || s.issue ? `확인 ${s.ok}/${s.total}${s.issue ? ` · 문제 ${s.issue}` : ''}` : cell('')
       },
     },
     {

@@ -4,6 +4,7 @@
  * 점수를 매출·성공 가능성으로 바꾸지 않고, 사용자 기록을 점수와 섞지 않는다.
  */
 import type { AnalyzeResponse } from '../api/schemas.ts'
+import { CONTRACT_ITEMS } from '../content/contractChecks.ts'
 import { conclusion } from './conclusion.ts'
 import { dataVersionLabel, dataVersionOf } from './dataVersion.ts'
 import { formatDistance, formatRadius, formatScore, locationName, nearestStation } from './format.ts'
@@ -12,6 +13,7 @@ import { gradeLabel } from './grade.ts'
 import {
   breakEven,
   businessHours,
+  CONTRACT_STATUS_LABEL,
   DECISION_STATUS_LABEL,
   flowLine,
   hasDecision,
@@ -98,6 +100,16 @@ export function buildBrief(input: {
     )
   }
   for (const c of work.counts.slice(0, 5)) mine.push(`현장 유동: ${flowLine(c)} 지나감(직접 셈)`)
+  for (const r of work.rivals) {
+    const facts = [r.distanceM !== null ? `직선 ${r.distanceM.toLocaleString('ko-KR')}m` : null, r.visited ? '가 봄' : '아직 안 가 봄', r.price.trim() && `가격대 ${r.price.trim()}`, r.busy.trim() && `몰리는 때 ${r.busy.trim()}`, r.memo.trim()]
+    mine.push(`직접 경쟁점: ${r.name} — ${facts.filter(Boolean).join(' · ')}`)
+  }
+  for (const item of CONTRACT_ITEMS) {
+    const c = work.contract[item.id]
+    if (!c || (c.status === 'unknown' && !c.memo.trim())) continue
+    const when = c.at ? ` (${c.at.slice(5).replace('-', '.')})` : ''
+    mine.push(`계약 전 확인: ${item.title} — ${CONTRACT_STATUS_LABEL[c.status]}${when}${c.memo.trim() ? ` · ${c.memo.trim()}` : ''}`)
+  }
   const d = work.decision
   if (hasDecision(d)) {
     mine.push(`상태: ${DECISION_STATUS_LABEL[d.status]}`)
@@ -106,7 +118,7 @@ export function buildBrief(input: {
     if (d.evidence.trim()) mine.push(`확인한 근거: ${d.evidence.trim()}`)
     if (d.next.trim()) mine.push(`다음 행동: ${d.next.trim()}`)
   }
-  if (mine.length === 0) mine.push('아직 남긴 기록이 없습니다. "내 검증"에서 손익분기·현장 유동·결정 노트를 적으면 여기에 함께 담깁니다.')
+  if (mine.length === 0) mine.push('아직 남긴 기록이 없습니다. "내 검증"에서 손익분기·현장 유동·직접 경쟁점·계약 전 확인·결정 노트를 적으면 여기에 함께 담깁니다.')
   const own: BriefSection = { heading: '내가 직접 확인한 것', lines: mine }
 
   const sections = [basics, scores, evidence, own]

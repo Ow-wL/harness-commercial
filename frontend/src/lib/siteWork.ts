@@ -6,6 +6,8 @@
  * - 결정 노트(①): 내 가설 · 판단을 바꿀 조건 · 확인한 근거 · 다음 행동 · 상태(사용자가 고름, 자동 순위 없음)
  * - 현장 유동 세기(②): 언제 · 몇 분 · 몇 명(센 값 그대로 — 하루치로 늘리지 않는다)
  * - 손익분기(③): 사용자가 받은 월세·운영비·객단가·재료비 비율·영업일 → 하루 필요한 손님 수
+ * - 직접 경쟁점(⑥, 13-72): 반경 점포 목록에서 고르거나 이름을 적은 곳마다 가 봤는지 · 가격대 · 몰리는 때 · 메모(점수에 안 씀)
+ * - 계약 전 확인(⑦, 13-72): 항목(content/contractChecks)마다 상태 · 메모 · 상태를 바꾼 날
  * 내 영업시간(⑤)은 후보지와 상관없는 내 가게 조건이라 따로 저장한다(`myBusiness.v1`).
  */
 export const SITE_WORK_KEY = 'siteWork.v1'
@@ -14,6 +16,9 @@ export const MY_BUSINESS_KEY = 'myBusiness.v1'
 export const SITE_WORK_MAX_KEYS = 30
 /** 한 후보지에 남기는 유동 기록 수 */
 export const FLOW_COUNTS_MAX = 20
+/** 한 후보지의 직접 경쟁점 수 */
+export const RIVALS_MAX = 10
+const TEXT_MAX = 300
 
 export type DecisionStatus = 'reviewing' | 'revisit' | 'hold'
 export const DECISION_STATUS_LABEL: Record<DecisionStatus, string> = {
@@ -42,17 +47,40 @@ export type BreakEven = {
   costRate: number | null
   days: number | null
 }
-export type SiteWork = { decision: Decision; counts: FlowCount[]; breakEven: BreakEven }
+/** 직접 경쟁점(⑥). storeId 는 반경 점포 목록에서 고른 경우의 상가업소번호(직접 적으면 null) */
+export type Rival = {
+  id: string
+  storeId: string | null
+  name: string
+  /** 분석 지점에서 직선거리(m, 목록에서 고른 경우) */
+  distanceM: number | null
+  visited: boolean
+  price: string
+  busy: string
+  memo: string
+}
+export type ContractStatus = 'unknown' | 'ok' | 'issue'
+export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = { unknown: '미확인', ok: '확인함', issue: '문제 있음' }
+/** 계약 전 확인(⑦) 한 항목. at = 상태를 마지막으로 바꾼 날(YYYY-MM-DD, 미확인이면 null) */
+export type ContractCheck = { status: ContractStatus; memo: string; at: string | null }
+export type SiteWork = {
+  decision: Decision
+  counts: FlowCount[]
+  breakEven: BreakEven
+  rivals: Rival[]
+  contract: Record<string, ContractCheck>
+}
 
 export const EMPTY_DECISION: Decision = { hypothesis: '', changeIf: '', evidence: '', next: '', status: 'reviewing' }
 export const EMPTY_BREAK_EVEN: BreakEven = { rent: null, otherFixed: null, price: null, costRate: null, days: null }
-export const emptyWork = (): SiteWork => ({ decision: { ...EMPTY_DECISION }, counts: [], breakEven: { ...EMPTY_BREAK_EVEN } })
+export const emptyWork = (): SiteWork => ({ decision: { ...EMPTY_DECISION }, counts: [], breakEven: { ...EMPTY_BREAK_EVEN }, rivals: [], contract: {} })
 
 type Stored = Record<string, { updatedAt: number; work: SiteWork }>
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null)
+const text = (v: unknown) => str(v).slice(0, TEXT_MAX)
 
 function readAll(): Stored {
   try {
@@ -89,10 +117,36 @@ export function normalizeWork(v: unknown): SiteWork {
         return [{ id: c.id, at: c.at, minutes: Math.round(minutes), count: Math.round(count), day: c.day === 'weekend' ? 'weekend' : 'weekday' }]
       })
     : []
+  const rivals = Array.isArray(w.rivals)
+    ? w.rivals.flatMap((r): Rival[] => {
+        if (!isRecord(r) || typeof r.id !== 'string' || !str(r.name).trim()) return []
+        return [{
+          id: r.id,
+          storeId: typeof r.storeId === 'string' ? r.storeId : null,
+          name: text(r.name),
+          distanceM: num(r.distanceM),
+          visited: r.visited === true,
+          price: text(r.price),
+          busy: text(r.busy),
+          memo: text(r.memo),
+        }]
+      })
+    : []
+  const contract: Record<string, ContractCheck> = {}
+  if (isRecord(w.contract)) {
+    for (const [id, c] of Object.entries(w.contract)) {
+      if (!isRecord(c)) continue
+      const st: ContractStatus = c.status === 'ok' || c.status === 'issue' ? c.status : 'unknown'
+      const at = typeof c.at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.at) ? c.at : null
+      contract[id] = { status: st, memo: text(c.memo), at: st === 'unknown' ? null : at }
+    }
+  }
   return {
     decision: { hypothesis: str(d.hypothesis), changeIf: str(d.changeIf), evidence: str(d.evidence), next: str(d.next), status },
     counts: counts.slice(0, FLOW_COUNTS_MAX),
     breakEven: { rent: num(b.rent), otherFixed: num(b.otherFixed), price: num(b.price), costRate: num(b.costRate), days: num(b.days) },
+    rivals: rivals.slice(0, RIVALS_MAX),
+    contract,
   }
 }
 
@@ -104,6 +158,8 @@ export function readSiteWork(conditionKey: string): SiteWork {
 
 const isEmpty = (w: SiteWork) =>
   w.counts.length === 0 &&
+  w.rivals.length === 0 &&
+  Object.values(w.contract).every((c) => c.status === 'unknown' && c.memo.trim() === '') &&
   Object.values(w.breakEven).every((v) => v === null) &&
   w.decision.status === 'reviewing' &&
   [w.decision.hypothesis, w.decision.changeIf, w.decision.evidence, w.decision.next].every((t) => t.trim() === '')
@@ -208,4 +264,31 @@ export function hoursShare(byHour: readonly number[], b: MyBusiness): number | n
   const total = byHour.reduce((a, v) => a + v, 0)
   if (!(total > 0)) return null
   return businessHours(b).reduce((a, h) => a + (byHour[h] ?? 0), 0) / total
+}
+
+// ─── 직접 경쟁점 (⑥) · 계약 전 확인 (⑦) ────────────────────────────────────
+
+/** 오늘 날짜(로컬) YYYY-MM-DD — 계약 전 확인의 "확인한 날" */
+export function todayIso(d: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+/** 상태를 바꾸면 날짜를 오늘로, 미확인으로 되돌리면 지운다 */
+export function setContractStatus(c: ContractCheck | undefined, status: ContractStatus, now: Date = new Date()): ContractCheck {
+  return { status, memo: c?.memo ?? '', at: status === 'unknown' ? null : todayIso(now) }
+}
+
+/** 계약 전 확인 요약 — 확인함·문제 있음 수(완료율 점수는 만들지 않는다) */
+export function contractSummary(contract: Record<string, ContractCheck>, ids: readonly string[]): { ok: number; issue: number; total: number } {
+  return {
+    ok: ids.filter((id) => contract[id]?.status === 'ok').length,
+    issue: ids.filter((id) => contract[id]?.status === 'issue').length,
+    total: ids.length,
+  }
+}
+
+/** 직접 경쟁점 요약 한 줄 재료 */
+export function rivalSummary(rivals: readonly Rival[]): { count: number; visited: number } {
+  return { count: rivals.length, visited: rivals.filter((r) => r.visited).length }
 }
