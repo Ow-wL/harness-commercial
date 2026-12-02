@@ -2022,6 +2022,7 @@ function App() {
                 />
                 <PickRow
                   icon="store"
+                  glyph={bizCode && heatBizName ? storeGlyphFor(bizCode) : null}
                   label="업종"
                   empty="업종 고르기"
                   value={heatBizName}

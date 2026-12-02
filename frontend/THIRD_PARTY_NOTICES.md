@@ -2,9 +2,12 @@
 
 ## Lucide icons (ISC)
 
-`src/lib/storeIcons.ts`의 점포 글리프 13개(`coffee`, `croissant`, `utensils`, `pizza`, `beer`, `shopping-basket`, `scissors`,
-`book-open`, `gamepad-2`, `dumbbell`, `washing-machine`, `pill`, `store`)는 Lucide(https://lucide.dev, lucide-static v0.544.0)의
+`src/lib/storeIcons.ts`의 업종 글리프 28개(`coffee`, `croissant`, `sandwich`, `ice-cream-cone`, `cooking-pot`, `utensils`, `soup`,
+`fish`, `beef`, `drumstick`, `pizza`, `hamburger`, `beer`, `bottle-wine`, `martini`, `shopping-bag`, `shopping-cart`,
+`pill`, `washing-machine`, `scissors`, `hand`, `droplets`, `graduation-cap`, `lamp-desk`, `monitor`, `mic-vocal`,
+`joystick`, `store`)는 Lucide(https://lucide.dev, lucide-static v0.544.0)의
 SVG path를 inline으로 옮긴 것이다. 라이브러리 패키지는 의존성에 넣지 않았다.
+같은 파일의 `yoga-pose`·`billiard-ball`은 Lucide 원본이 아니라 이 프로젝트에서 그린 것이다.
 `src/components/Icon.tsx`의 UI 아이콘 `history`·`x`(업데이트 내역)도 같은 방식으로 Lucide에서 옮겼다.
 
 ```

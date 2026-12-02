@@ -5,11 +5,14 @@ import type { BusinessCatalog } from '../api/schemas.ts'
 import type { NaverMapsApi } from '../map/naverMaps.ts'
 import { useSearchFocusRecovery } from '../lib/useSearchFocusRecovery.ts'
 import { AddressSearch } from './AddressSearch.tsx'
+import { BusinessPicker } from './BusinessPicker.tsx'
 import { CoordinateForm } from './CoordinateForm.tsx'
 import { Icon } from './Icon.tsx'
 import { LocationMethodSwitch, type LocationMethod } from './LocationMethodSwitch.tsx'
 import { availableMethod } from '../lib/locationSearch.ts'
 import { LocationSearch } from './LocationSearch.tsx'
+import { storeGlyphFor, type StoreGlyph } from '../lib/storeIcons.ts'
+import { StoreGlyphIcon } from './StoreGlyphIcon.tsx'
 import { MyLocationButton } from './MyLocationButton.tsx'
 import { PlaceSearch } from './PlaceSearch.tsx'
 import type { LatLng } from './MapView.tsx'
@@ -34,7 +37,7 @@ export type BusinessesState =
 /**
  * 분석 전 패널 (A3 before, DESIGN.md §19.1 · §5.A·§7.1·§7.3·§7.4): "새 분석" 머리 → ① 위치 → ② 업종 → ③ 분석 반경(서버가
  * 반경을 광고할 때만) → 분석하기(패널 아래 고정). 단계 번호는 CSS counter라 라벨 글자에 섞이지 않는다.
- * 업종 목록은 GET /businesses 응답 그대로(그룹·순서). 분석 중에는 조건 입력을 잠근다.
+ * 업종 목록은 GET /businesses 응답을 화면용 분야로 나눈다(BusinessPicker). 분석 중에는 조건 입력을 잠근다.
  */
 export function ConditionPanel({
   location,
@@ -172,19 +175,17 @@ export function ConditionPanel({
         </div>
       )}
       {view === 'business' && (
-        <div className="pick-view">
-          <PickViewHead title="업종 고르기" onBack={() => back('business')} />
-          <BusinessList
-            bizCode={bizCode}
-            businesses={businesses}
-            disabled={locked}
-            onChange={(code) => {
-              onBizChange(code)
-              back('business')
-            }}
-            onRetry={onRetryBusinesses}
-          />
-        </div>
+        <BusinessList
+          head={<PickViewHead title="업종 고르기" onBack={() => back('business')} />}
+          bizCode={bizCode}
+          businesses={businesses}
+          disabled={locked}
+          onChange={(code) => {
+            onBizChange(code)
+            back('business')
+          }}
+          onRetry={onRetryBusinesses}
+        />
       )}
       {view === 'main' && (
         <>
@@ -225,6 +226,7 @@ export function ConditionPanel({
         <PickRow
           buttonRef={businessRowRef}
           icon="store"
+          glyph={bizCode && bizName ? storeGlyphFor(bizCode) : null}
           label="업종"
           empty="업종 고르기"
           value={bizName}
@@ -447,6 +449,7 @@ function LocationField({
 export function PickRow({
   buttonRef,
   icon,
+  glyph,
   label,
   empty,
   value,
@@ -455,6 +458,8 @@ export function PickRow({
 }: {
   buttonRef?: Ref<HTMLButtonElement>
   icon: 'map-pin' | 'store'
+  /** 고른 업종의 아이콘(13-73) — 있으면 icon 대신 */
+  glyph?: StoreGlyph | null
   label: string
   empty: string
   value: ReactNode
@@ -465,7 +470,7 @@ export function PickRow({
   return (
     <div className="pick-row" data-done={done}>
       <span className="pick-row__icon" aria-hidden="true">
-        <Icon name={icon} size={20} />
+        {glyph ? <StoreGlyphIcon glyph={glyph} size={22} /> : <Icon name={icon} size={20} />}
       </span>
       <span className="pick-row__text">
         <button ref={buttonRef} type="button" className="pick-row__button" disabled={disabled} onClick={onClick}>
@@ -491,54 +496,43 @@ function PickViewHead({ title, onBack }: { title: string; onBack: () => void }) 
   )
 }
 
-/** 업종 고르기 화면 (13-66): GET /businesses 그대로(그룹·순서) 알약 버튼. 고른 것은 aria-pressed */
+/** 업종 고르기 화면: 목록이 오기 전·실패 안내, 오면 BusinessPicker(13-73 — 검색창 · 분야 · 목록) */
 function BusinessList({
+  head,
   bizCode,
   businesses,
   disabled,
   onChange,
   onRetry,
 }: {
+  head: ReactNode
   bizCode: string | null
   businesses: BusinessesState
   disabled: boolean
   onChange: (code: string) => void
   onRetry: () => void
 }) {
-  if (businesses.status === 'loading') return <p className="field__hint">업종 불러오는 중…</p>
-  if (businesses.status === 'error')
+  if (businesses.status === 'loading')
     return (
-      <div className="field__error-row" role="alert">
-        <p className="field__error">
-          <Icon name="alert-triangle" size={14} />
-          업종 목록을 불러오지 못했습니다
-        </p>
-        <button type="button" className="button button--secondary" onClick={onRetry}>
-          다시 시도
-        </button>
+      <div className="pick-view">
+        {head}
+        <p className="field__hint">업종 불러오는 중…</p>
       </div>
     )
-  return (
-    <div className="biz-list">
-      {businesses.catalog.groups.map((g) => (
-        <section key={g.code} className="biz-list__group" aria-label={g.name}>
-          <h3 className="biz-list__name">{g.name}</h3>
-          <div className="biz-list__items">
-            {g.businesses.map((b) => (
-              <button
-                key={b.code}
-                type="button"
-                className="biz-list__item"
-                aria-pressed={b.code === bizCode}
-                disabled={disabled}
-                onClick={() => onChange(b.code)}
-              >
-                {b.name}
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  )
+  if (businesses.status === 'error')
+    return (
+      <div className="pick-view">
+        {head}
+        <div className="field__error-row" role="alert">
+          <p className="field__error">
+            <Icon name="alert-triangle" size={14} />
+            업종 목록을 불러오지 못했습니다
+          </p>
+          <button type="button" className="button button--secondary" onClick={onRetry}>
+            다시 시도
+          </button>
+        </div>
+      </div>
+    )
+  return <BusinessPicker catalog={businesses.catalog} bizCode={bizCode} disabled={disabled} head={head} onChange={onChange} />
 }

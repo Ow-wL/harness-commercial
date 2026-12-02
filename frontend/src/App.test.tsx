@@ -264,16 +264,16 @@ afterEach(() => {
 })
 
 describe('업종 목록 (GET /businesses)', () => {
-  it('schema를 통과한 응답을 그룹 구조 그대로 보여 준다', async () => {
+  it('schema를 통과한 응답의 업종을 화면용 분야로 나눠 보여 준다(13-73)', async () => {
     const fetchMock = mockApi()
     render(<App />)
-    // 13-66: 목록이 오기 전에는 "업종 고르기" 줄을 누를 수 없다. 오면 업종 화면에 그룹·순서 그대로 버튼
+    // 13-66: 목록이 오기 전에는 "업종 고르기" 줄을 누를 수 없다. 오면 업종 화면에 분야별 버튼
     expect(bizRow()).toBeDisabled()
     await waitFor(() => expect(bizRow()).toBeEnabled())
     expect(fetchMock).toHaveBeenCalledWith('/businesses', expect.anything())
     fireEvent.click(bizRow())
-    const groups = within(conditionsPanel()).getAllByRole('region').filter((r) => r.classList.contains('biz-list__group'))
-    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['고객밀착형', '목적방문형'])
+    const groups = within(conditionsPanel()).getAllByRole('region').filter((r) => r.classList.contains('biz-picker__section'))
+    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['생활 가게', '놀이'])
     expect(within(groups[1]!).getAllByRole('button').map((o) => o.textContent)).toEqual(['PC방', '노래방'])
   })
 

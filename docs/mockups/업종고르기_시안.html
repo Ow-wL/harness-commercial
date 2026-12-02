@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>업종 고르기 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 레이아웃: 머리말 → 찾기 과제 띠(고정) → 앱 패널 여섯 개(지금 + A~E)를 같은 크기로 나란히 → 비교표 */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --muted: #f1f3f6; --line: #e2e6ea; --line-strong: #8b95a3;
+  --fg: #0e1013; --fg2: #49505a; --fg3: #5e6671;
+  --accent: #1d56d6; --accent-soft: #eaf1fe; --accent-line: #a9c4f5; --fill: #1d56d6; --on-fill: #ffffff;
+  --good: #14725a;
+  --font: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #07080a; --surface: #0e1013; --muted: #14161a; --line: rgba(255,255,255,.12); --line-strong: #6b727b;
+    --fg: #f6f7f8; --fg2: #b8bdc5; --fg3: #9299a3;
+    --accent: #7fd4ff; --accent-soft: rgba(63,208,255,.14); --accent-line: rgba(63,208,255,.45); --fill: #7fd4ff; --on-fill: #04141c;
+    --good: #7df3dc; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #07080a; --surface: #0e1013; --muted: #14161a; --line: rgba(255,255,255,.12); --line-strong: #6b727b;
+  --fg: #f6f7f8; --fg2: #b8bdc5; --fg3: #9299a3;
+  --accent: #7fd4ff; --accent-soft: rgba(63,208,255,.14); --accent-line: rgba(63,208,255,.45); --fill: #7fd4ff; --on-fill: #04141c;
+  --good: #7df3dc; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.6; word-break: keep-all; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.page { max-width: 1340px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 32px; }
+h1 { margin: 0; font-size: 34px; line-height: 1.25; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
+h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+p { margin: 0; }
+.intro { display: flex; flex-direction: column; gap: 14px; max-width: 760px; color: var(--fg2); }
+.intro h1 { color: var(--fg); }
+.intro ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.task { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 12px;
+  padding: 8px 8px 8px 16px; border: 1px solid var(--accent-line); border-radius: 14px; background: var(--surface); }
+.task b { font-size: 18px; color: var(--accent); }
+.task span { flex: 1; min-width: 0; line-height: 1.35; color: var(--fg2); font-size: 15px; }
+.btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: transparent; font-weight: 700; font-size: 15px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: 40px 28px; }
+.opt { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.opt__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tag { padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 700; }
+.opt__say { min-height: 48px; color: var(--fg2); font-size: 15px; }
+.opt__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.opt__foot .ok { color: var(--good); font-weight: 700; }
+/* 앱 패널 */
+.panel { position: relative; height: 680px; width: 100%; max-width: 420px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); overflow: hidden; display: flex; flex-direction: column; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 20px; }
+.head { display: flex; align-items: center; gap: 4px; padding: 14px 20px 8px; }
+.head h3 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; outline: none; }
+.back { width: 44px; height: 44px; margin-left: -12px; border: 0; border-radius: 50%; background: none; font-size: 28px; line-height: 1; }
+.big { margin: 8px 0 16px; font-size: 34px; line-height: 1.15; font-weight: 900; letter-spacing: -.03em; outline: none; }
+.ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+.ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gname { margin: 14px 0 8px; font-size: 15px; font-weight: 700; color: var(--fg3); }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--muted); font-size: 16px; font-weight: 600; }
+.pill:hover, .row:hover, .tile:hover { border-color: var(--line-strong); }
+.search { width: 100%; min-height: 52px; padding: 0 16px; border: 1.5px solid var(--line-strong); border-radius: 14px; background: var(--muted); font-size: 17px; }
+.search::placeholder { color: var(--fg3); opacity: 1; }
+.rows { display: flex; flex-direction: column; gap: 6px; }
+.row { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 12px; padding: 6px 12px; border: 1px solid transparent; border-radius: 14px; background: none; text-align: left; }
+.row b { display: block; font-size: 17px; font-weight: 700; line-height: 1.35; }
+.row small { display: block; font-size: 14px; line-height: 1.4; color: var(--fg3); }
+.row > span:nth-child(2) { flex: 1; min-width: 0; }
+.chev { color: var(--fg3); font-size: 22px; line-height: 1; transition: transform .15s; }
+[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.line { border-color: var(--line); background: var(--muted); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { min-width: 0; min-height: 118px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--muted); text-align: left; }
+.tile b { font-size: 17px; line-height: 1.3; }
+.tile small { font-size: 14px; line-height: 1.35; color: var(--fg3); }
+.two { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); }
+.rail { width: 118px; flex: none; overflow-y: auto; background: var(--muted); }
+.rail button { width: 100%; min-height: 58px; padding: 6px 10px 6px 14px; border: 0; background: none; text-align: left; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--fg2); }
+.rail button[aria-pressed="true"] { background: var(--surface); color: var(--accent); font-weight: 800; }
+.two .scroll { padding: 0 12px 420px; }
+.mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mini > button { min-width: 0; min-height: 88px; padding: 8px 2px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--muted); font-size: 14px; font-weight: 600; line-height: 1.25; text-align: center; }
+.mini > button[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.mini .ico { width: 34px; height: 34px; }
+.drop { margin: 10px 0 4px; padding: 12px; border: 1px solid var(--accent-line); border-radius: 14px; }
+.inside { padding: 4px 4px 12px 52px; }
+.hint { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--fg3); }
+.sec { display: flex; flex-direction: column; gap: 8px; }
+.chosen { border-color: var(--accent); background: var(--accent-soft); }
+.go { width: 100%; min-height: 56px; margin-top: 16px; border: 0; border-radius: 999px; background: var(--fill); color: var(--on-fill); font-size: 18px; font-weight: 800; }
+.go[aria-disabled="true"] { background: var(--muted); color: var(--fg3); cursor: default; }
+.tablebox { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 120px; }
+thead th { color: var(--fg3); font-size: 14px; }
+.end { display: flex; flex-direction: column; gap: 12px; }
+.end > p { max-width: 760px; color: var(--fg2); }
+@media (max-width: 480px) { h1 { font-size: 28px; } .page { padding-block: 24px 48px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+</head>
+<body>
+<div class="page">
+  <header class="intro">
+    <h1>업종 고르기, 어떤 방식이 찾기 쉬운가요?</h1>
+    <p>여섯 화면 모두 눌러 볼 수 있습니다. 첫 번째가 지금 화면이고, A부터 E까지가 바꿀 시안입니다. 아래 띠에 나온 업종을 화면마다 찾아 보세요. 몇 번 눌렀는지 세어 드립니다.</p>
+    <p>지금 화면이 어려운 이유는 네 가지로 봤습니다.</p>
+    <ul>
+      <li>"유동인구형", "체류소비형"은 분석용 이름이라 내 가게가 어디에 있는지 짐작하기 어렵습니다.</li>
+      <li>음식점이 두 묶음에 흩어져 있습니다. 김밥은 유동인구형, 중국집은 체류소비형입니다.</li>
+      <li>검색이 없어 29개를 눈으로 훑어야 합니다.</li>
+      <li>그림이 없고 버튼 폭이 제각각이라 줄이 들쭉날쭉합니다.</li>
+    </ul>
+  </header>
+
+  <div class="task" id="task">
+    <span>찾아 볼 업종 <b id="target"></b></span>
+    <button class="btn" id="another" type="button">바꾸기</button>
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+  <section class="end">
+    <h2>한눈에 비교</h2>
+    <div class="tablebox"><table>
+      <thead><tr><th scope="col">시안</th><th scope="col">잘 맞는 사람</th><th scope="col">누르는 횟수</th><th scope="col">아쉬운 점</th><th scope="col">바꾸는 양</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">A 검색 먼저</th><td>업종을 이미 정한 사람</td><td>2번 + 글자 입력</td><td>휴대폰에서 자판이 화면을 가림</td><td>중간</td></tr>
+        <tr><th scope="row">B 큰 그림 타일</th><td>처음 온 사람, 전시장 방문객</td><td>3번</td><td>한 단계가 더 있음</td><td>중간</td></tr>
+        <tr><th scope="row">C 분야 탭 + 목록</th><td>배달 앱에 익숙한 사람</td><td>2~3번</td><td>패널이 좁아 목록 폭이 줄어듦</td><td>중간</td></tr>
+        <tr><th scope="row">D 첫 화면에서 바로</th><td>빨리 시작하려는 사람</td><td>2번</td><td>첫 화면이 지금보다 길고 복잡해짐</td><td>큼</td></tr>
+        <tr><th scope="row">E 검색 + 분야 펼치기</th><td>정한 사람과 둘러보는 사람 모두</td><td>3번, 검색하면 2번 + 글자 입력</td><td>펼치기 전에는 업종 이름이 작게 보임</td><td>중간</td></tr>
+      </tbody>
+    </table></div>
+    <p>누르는 횟수는 첫 화면에서 업종이 정해질 때까지이며, 첫 화면의 "업종 고르기"를 누르는 것도 셉니다.</p>
+    <h2>제 추천은 E입니다</h2>
+    <p>업종을 정하고 온 사람은 검색하고, 아직 고민 중인 사람은 여덟 분야를 훑으면 됩니다. "커피", "호프", "코노"처럼 평소 쓰는 말로도 찾습니다. 전시장에서 처음 보는 사람이 주로 쓴다면 B가 더 쉽습니다.</p>
+    <p>분야를 새로 나눈 것은 화면에 보여 주는 방식만 바꾼 것입니다. 점수 계산에 쓰는 네 묶음과 분석하는 29개 업종은 그대로입니다.</p>
+    <p>"E로 해줘"처럼 글자로 알려 주세요. "B인데 위에 검색창도 넣어줘"처럼 섞어도 됩니다.</p>
+  </section>
+</div>
+
+<script>
+const G = {"coffee": "<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>", "croissant": "<path d=\"M10.2 18H4.774a1.5 1.5 0 0 1-1.352-.97 11 11 0 0 1 .132-6.487\"/><path d=\"M18 10.2V4.774a1.5 1.5 0 0 0-.97-1.352 11 11 0 0 0-6.486.132\"/><path d=\"M18 5a4 3 0 0 1 4 3 2 2 0 0 1-2 2 10 10 0 0 0-5.139 1.42\"/><path d=\"M5 18a3 4 0 0 0 3 4 2 2 0 0 0 2-2 10 10 0 0 1 1.42-5.14\"/><path d=\"M8.709 2.554a10 10 0 0 0-6.155 6.155 1.5 1.5 0 0 0 .676 1.626l9.807 5.42a2 2 0 0 0 2.718-2.718l-5.42-9.807a1.5 1.5 0 0 0-1.626-.676\"/>", "utensils": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/>", "pizza": "<path d=\"m12 14-1 1\"/><path d=\"m13.75 18.25-1.25 1.42\"/><path d=\"M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12\"/><path d=\"M18.8 9.3a1 1 0 0 0 2.1 7.7\"/><path d=\"M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z\"/>", "beer": "<path d=\"M17 11h1a3 3 0 0 1 0 6h-1\"/><path d=\"M9 12v6\"/><path d=\"M13 12v6\"/><path d=\"M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z\"/><path d=\"M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8\"/>", "shopping-basket": "<path d=\"m15 11-1 9\"/><path d=\"m19 11-4-7\"/><path d=\"M2 11h20\"/><path d=\"m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4\"/><path d=\"M4.5 15.5h15\"/><path d=\"m5 11 4-7\"/><path d=\"m9 11 1 9\"/>", "scissors": "<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>", "book-open": "<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>", "gamepad-2": "<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/><line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/><line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/><line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/><path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z\"/>", "dumbbell": "<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\"/><path d=\"m2.5 21.5 1.4-1.4\"/><path d=\"m20.1 3.9 1.4-1.4\"/><path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\"/><path d=\"m9.6 14.4 4.8-4.8\"/>", "washing-machine": "<path d=\"M3 6h3\"/><path d=\"M17 6h.01\"/><rect width=\"18\" height=\"20\" x=\"3\" y=\"2\" rx=\"2\"/><circle cx=\"12\" cy=\"13\" r=\"5\"/><path d=\"M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5\"/>", "pill": "<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z\"/><path d=\"m8.5 8.5 7 7\"/>", "store": "<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\"/><path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\"/><path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\"/>"};
+// 보여 주기용 여덟 분야 [이름, 그림, [업종, 그림, 다른 이름들]]
+const CATS = [
+  ['카페·디저트', 'coffee', [['카페','coffee','커피 커피숍 커피전문점 테이크아웃'],['빵/도넛','croissant','빵집 베이커리 제과점 도너츠'],['아이스크림/빙수','croissant','디저트 빙수집'],['토스트/샌드위치/샐러드','croissant','샌드위치 샐러드']]],
+  ['식당', 'utensils', [['백반/한정식','utensils','한식 밥집 한식당'],['김밥/만두/분식','utensils','분식집 떡볶이 김밥집'],['중국집','utensils','중식 짜장면 짬뽕'],['일식 회/초밥','utensils','횟집 스시 초밥집'],['양식','utensils','파스타 스테이크 레스토랑']]],
+  ['치킨·피자·버거', 'pizza', [['치킨','pizza','치킨집 통닭'],['피자','pizza','피자집'],['버거','pizza','햄버거 수제버거']]],
+  ['술집', 'beer', [['생맥주 전문','beer','호프 호프집 맥주집 술집'],['요리 주점','beer','이자카야 술집 포차'],['일반 유흥 주점','beer','유흥주점 술집']]],
+  ['생활 가게', 'shopping-basket', [['편의점','shopping-basket','편의점'],['슈퍼마켓','shopping-basket','마트 슈퍼'],['약국','pill','약국'],['세탁소','washing-machine','세탁 드라이클리닝']]],
+  ['미용', 'scissors', [['미용실','scissors','헤어샵 미장원 헤어'],['네일숍','scissors','네일 네일아트'],['피부 관리실','scissors','에스테틱 피부관리 피부샵']]],
+  ['배움·운동', 'book-open', [['입시·교과학원','book-open','학원 보습학원 공부방'],['독서실/스터디 카페','book-open','스카 스터디카페 독서실'],['요가/필라테스 학원','dumbbell','요가 필라테스']]],
+  ['놀이', 'gamepad-2', [['PC방','gamepad-2','피시방 피씨방'],['노래방','gamepad-2','코노 코인노래방 노래연습장'],['당구장','gamepad-2','당구 포켓볼'],['전자 게임장','gamepad-2','오락실 게임장']]],
+];
+const NOW = [
+  ['고객밀착형', ['편의점','슈퍼마켓','미용실','피부 관리실','네일숍','세탁소','약국']],
+  ['유동인구형', ['카페','빵/도넛','김밥/만두/분식','토스트/샌드위치/샐러드','아이스크림/빙수','버거','치킨','피자']],
+  ['목적방문형', ['PC방','독서실/스터디 카페','입시·교과학원','요가/필라테스 학원','당구장','노래방','전자 게임장']],
+  ['체류소비형', ['백반/한정식','생맥주 전문','일반 유흥 주점','요리 주점','중국집','일식 회/초밥','양식']],
+];
+const ALL = CATS.flatMap(([c, , items]) => items.map(([n, g, a]) => ({ n, g, c, alias: a.split(' ') })));
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const ico = (g) => `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${G[g]}</svg></span>`;
+const flat = (s) => s.toLowerCase().replace(/[\s/·]/g, '');
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho = (s) => [...s].map((c) => { const k = c.charCodeAt(0) - 44032; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join('');
+function find(q) {
+  const f = flat(q); if (!f) return null;
+  const only = [...f].every((c) => CHO.includes(c));
+  return ALL.flatMap((b) => {
+    const name = only ? cho(flat(b.n)) : flat(b.n);
+    if (name.includes(f)) return [{ ...b, why: b.c }];
+    const a = only ? null : b.alias.find((x) => flat(x).includes(f));
+    return a ? [{ ...b, why: a === b.c ? b.c : `${a} · ${b.c}` }] : [];
+  });
+}
+const short = (n) => n.split('/')[0];
+const itemRow = (b, cls = '') => `<button type="button" class="row ${cls}" data-pick="${esc(b.n)}">${ico(b.g)}<span><b>${esc(b.n)}</b>${b.why ? `<small>${esc(b.why)}</small>` : ''}</span></button>`;
+const items = (c) => CATS[c][2].map(([n, g]) => ({ n, g }));
+const head = (t, back) => `<div class="head"><button type="button" class="back" data-go="${back}" aria-label="뒤로">‹</button><h3 tabindex="-1">${t}</h3></div>`;
+const found = (q) => {
+  const r = find(q);
+  return r.length ? `<div class="rows">${r.map((b) => itemRow(b, 'line')).join('')}</div>`
+    : `<p class="hint">"${esc(q)}"에 맞는 업종이 없습니다. 지금은 29개 업종만 분석할 수 있어요. 검색어를 지우면 전체 목록이 보입니다.</p>`;
+};
+const searchBox = (id, s, ph) => `<input id="q-${id}" class="search" type="text" autocomplete="off" aria-label="업종 검색" placeholder="${ph}" value="${esc(s.q)}">`;
+const catRow = (c, i, open) => `<div><button type="button" class="row line" data-cat="${i}" aria-expanded="${open}">${ico(c[1])}<span><b>${c[0]}</b><small>${c[2].map((x) => short(x[0])).join(' · ')}</small></span><span class="chev" aria-hidden="true">›</span></button>${open ? `<div class="pills" style="padding:10px 4px 6px">${items(i).map((b) => `<button type="button" class="pill" data-pick="${esc(b.n)}">${esc(b.n)}</button>`).join('')}</div>` : ''}</div>`;
+
+const OPTS = [
+  { id: 'now', name: '지금 화면', say: '분석용 묶음 네 개 아래에 업종 이름이 알약 버튼으로 놓여 있습니다.',
+    view: () => head('업종 고르기', 'main') + `<div class="scroll">${NOW.map(([g, l]) => `<p class="gname">${g}</p><div class="pills">${l.map((n) => `<button type="button" class="pill" data-pick="${esc(n)}">${esc(n)}</button>`).join('')}</div>`).join('')}</div>` },
+  { id: 'a', name: 'A 검색 먼저', say: '검색창이 맨 위에 있습니다. "커피", "호프", "ㄴㄹㅂ"처럼 쳐 보세요.',
+    body: (s) => s.q.trim() ? found(s.q) : `<p class="hint" style="margin-bottom:4px">29개 업종 · 가나다순</p><div class="rows">${[...ALL].sort((x, y) => x.n.localeCompare(y.n, 'ko')).map((b) => itemRow({ ...b, why: b.c })).join('')}</div>`,
+    view(s) { return head('업종 고르기', 'main') + `<div style="padding:4px 20px 10px">${searchBox('a', s, '예: 커피, 호프, 미장원')}</div><div class="scroll" data-body>${this.body(s)}</div>`; } },
+  { id: 'b', name: 'B 큰 그림 타일', say: '큰 분야를 먼저 고르고, 다음 화면에서 업종을 고릅니다. 한 화면에 여덟 개만 보입니다.',
+    view: (s) => s.cat === null
+      ? head('무엇을 열까요?', 'main') + `<div class="scroll"><div class="tiles">${CATS.map((c, i) => `<button type="button" class="tile" data-cat="${i}">${ico(c[1])}<b>${c[0]}</b><small>${c[2].slice(0, 2).map((x) => short(x[0])).join(', ')} 등 ${c[2].length}개</small></button>`).join('')}</div></div>`
+      : head(CATS[s.cat][0], 'cats') + `<div class="scroll"><div class="rows">${items(s.cat).map((b) => itemRow(b, 'line')).join('')}</div></div>` },
+  { id: 'c', name: 'C 분야 탭 + 목록', say: '왼쪽에서 분야를 누르면 오른쪽 목록이 그 자리로 움직입니다. 그냥 내려 봐도 됩니다.',
+    view: (s) => head('업종 고르기', 'main') + `<div class="two"><div class="rail">${CATS.map((c, i) => `<button type="button" data-jump="${i}" aria-pressed="${i === (s.cat ?? 0)}">${c[0]}</button>`).join('')}</div><div class="scroll" data-list>${CATS.map((c, i) => `<section data-sec="${i}"><p class="gname">${c[0]}</p><div class="rows">${items(i).map((b) => itemRow(b)).join('')}</div></section>`).join('')}</div></div>` },
+  { id: 'd', name: 'D 첫 화면에서 바로', say: '업종 화면으로 들어가지 않습니다. 첫 화면에서 분야를 누르면 바로 아래에 업종이 열립니다.', start: 'main',
+    main: (s) => `<p class="gname">무엇을 열까요?</p><div class="mini">${CATS.map((c, i) => `<button type="button" data-cat="${i}" aria-expanded="${s.cat === i}">${ico(c[1])}${c[0]}</button>${(i === 3 || i === 7) && s.cat !== null && Math.floor(s.cat / 4) === Math.floor(i / 4) ? `<div class="drop" style="grid-column:1/-1;margin:2px 0"><div class="pills">${items(s.cat).map((b) => `<button type="button" class="pill" data-pick="${esc(b.n)}">${esc(b.n)}</button>`).join('')}</div></div>` : ''}`).join('')}</div>`,
+    view: () => '' },
+  { id: 'e', name: 'E 검색 + 분야 펼치기', rec: true, say: '위에서 검색하거나, 아래 분야를 눌러 그 자리에서 펼칩니다. 분야마다 들어 있는 업종이 미리 보입니다.',
+    body: (s) => s.q.trim() ? found(s.q) : `<div class="rows">${CATS.map((c, i) => catRow(c, i, s.cat === i)).join('')}</div>`,
+    view(s) { return head('업종 고르기', 'main') + `<div style="padding:4px 20px 10px">${searchBox('e', s, '예: 커피, 호프, 미장원')}</div><div class="scroll" data-body>${this.body(s)}</div>`; } },
+];
+const pin = '<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>';
+function mainView(o, s) {
+  const hit = ALL.find((b) => b.n === s.sel);
+  const biz = hit
+    ? `<button type="button" class="row line chosen" data-go="pick">${ico(hit.g)}<span><small>업종 바꾸기</small><b>${esc(hit.n)}</b></span><span class="chev" aria-hidden="true">›</span></button>`
+    : o.main ? o.main(s) : `<button type="button" class="row line" data-go="pick">${ico('store')}<span><b>업종 고르기</b></span><span class="chev" aria-hidden="true">›</span></button>`;
+  return `<div class="scroll" style="padding-top:20px"><h3 class="big" tabindex="-1">어디에<br>열까요?</h3><div class="sec"><div class="row line">${pin}<span><small>위치 (예시)</small><b>부평구 부평1동</b></span></div>${biz}</div><button type="button" class="go" aria-disabled="${!hit}">분석하기</button></div>`;
+}
+const state = {}; let target = '노래방';
+const fresh = (o) => ({ view: o.start || 'pick', cat: null, q: '', sel: null, taps: o.start ? 0 : 1, chars: 0, done: false });
+const $ = (s, r = document) => r.querySelector(s);
+$('#grid').innerHTML = OPTS.map((o) => `<section class="opt" id="opt-${o.id}" aria-labelledby="t-${o.id}"><div class="opt__head"><h2 id="t-${o.id}">${o.name}</h2>${o.rec ? '<span class="tag">추천</span>' : ''}</div><p class="opt__say">${o.say}</p><div class="panel"></div><div class="opt__foot"><span aria-live="polite"></span><button type="button" class="btn" data-reset>처음부터</button></div></section>`).join('');
+function foot(o) {
+  const s = state[o.id]; const n = `누름 ${s.taps}번${s.chars ? ` · 글자 ${s.chars}자` : ''}`;
+  $(`#opt-${o.id} .opt__foot span`).innerHTML = s.done ? `<span class="ok">${esc(target)} 찾음</span> · ${n}` : s.sel ? `${esc(s.sel)} 고름 · ${n}` : n;
+}
+function draw(o, focus) {
+  const s = state[o.id], p = $(`#opt-${o.id} .panel`), top = $('.scroll', p)?.scrollTop || 0;
+  p.innerHTML = s.view === 'main' ? mainView(o, s) : o.view(s);
+  if (focus === 'keep') { const el = $(`[data-cat="${s.lastCat}"]`, p); if ($('.scroll', p)) $('.scroll', p).scrollTop = top; el?.focus({ preventScroll: true }); }
+  else if (focus) $('h3', p)?.focus({ preventScroll: true });
+  const list = $('[data-list]', p);
+  if (list) list.addEventListener('scroll', () => {
+    const secs = [...list.querySelectorAll('[data-sec]')]; let k = 0;
+    secs.forEach((x, i) => { if (x.offsetTop - list.offsetTop <= list.scrollTop + 24) k = i; });
+    p.querySelectorAll('[data-jump]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === k)));
+  }, { passive: true });
+  foot(o);
+}
+OPTS.forEach((o) => {
+  state[o.id] = fresh(o); draw(o);
+  const root = $(`#opt-${o.id}`);
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const s = state[o.id], d = b.dataset;
+    if ('reset' in d) { state[o.id] = fresh(o); return draw(o); }
+    if (b.classList.contains('go')) return;
+    if (!s.done) s.taps++;
+    if (d.pick) { s.sel = d.pick; s.view = 'main'; s.q = ''; s.cat = null; s.done = s.done || d.pick === target; return draw(o, true); }
+    if (d.jump) { const l = $('[data-list]', root), x = $(`[data-sec="${d.jump}"]`, l); l.scrollTop = x.offsetTop - l.offsetTop; return foot(o); }
+    if (d.cat) { const i = Number(d.cat); s.lastCat = i; s.cat = s.cat === i ? null : i; return draw(o, o.id === 'b' ? true : 'keep'); }
+    if (d.go === 'pick') { if (o.main) { s.sel = null; s.view = 'main'; } else s.view = 'pick'; s.cat = null; return draw(o, true); }
+    if (d.go === 'main') s.view = 'main';
+    if (d.go === 'cats') s.cat = null;
+    draw(o, true);
+  });
+  root.addEventListener('input', (e) => {
+    if (!e.target.classList.contains('search')) return;
+    const s = state[o.id]; s.q = e.target.value; s.chars = s.q.trim().length;
+    const box = $('[data-body]', root); box.innerHTML = o.body(s); box.scrollTop = 0; foot(o);
+  });
+});
+const TARGETS = ['노래방', '중국집', '세탁소', '독서실/스터디 카페', '버거', '요리 주점', '네일숍', '카페'];
+const showTarget = () => { $('#target').textContent = target; };
+$('#another').addEventListener('click', () => {
+  target = TARGETS[(TARGETS.indexOf(target) + 1) % TARGETS.length]; showTarget();
+  OPTS.forEach((o) => { state[o.id] = fresh(o); draw(o); });
+});
+showTarget();
+</script>
+</body>
+</html>

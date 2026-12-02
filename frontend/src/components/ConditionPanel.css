@@ -328,6 +328,10 @@
   color: var(--color-text-secondary);
 }
 
+.pick-row__icon .store-glyph {
+  stroke-width: 1.75;
+}
+
 .pick-row[data-done="true"] .pick-row__icon {
   color: var(--color-accent);
 }
@@ -455,48 +459,6 @@
 .pick-view .step {
   padding-top: 0;
   border-top: 0;
-}
-
-.biz-list {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.biz-list__name {
-  margin: 0 0 8px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
-
-.biz-list__items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.biz-list__item {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-muted);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  cursor: pointer;
-}
-
-.biz-list__item:hover {
-  border-color: var(--color-border-strong);
-}
-
-.biz-list__item[aria-pressed="true"] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-subtle);
-  color: var(--color-accent);
 }
 
 .conditions__submit .button--primary {

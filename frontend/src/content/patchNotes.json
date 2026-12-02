@@ -3,6 +3,25 @@
   "renumbered_until": "v0.0.10",
   "releases": [
     {
+      "version": "v0.11.0",
+      "date": "2026-12-03",
+      "title": "찾기 쉬운 업종 고르기",
+      "changes": [
+        {
+          "type": "improved",
+          "text": "업종을 \"식당\", \"술집\", \"미용\" 같은 쉬운 분야로 나누고, \"커피\"나 \"호프\"처럼 검색해서도 찾을 수 있게 했습니다."
+        },
+        {
+          "type": "improved",
+          "text": "업종마다 다른 아이콘을 넣었습니다. 지도에 표시되는 점포 아이콘도 함께 바뀝니다."
+        }
+      ],
+      "work": [
+        "13-73(D-067): BusinessPicker(검색창·분야·목록), lib/businessSearch·content/businessCategories, storeIcons 29업종 개별 글리프(직접 그린 2개), PickRow 업종 아이콘"
+      ],
+      "commits": []
+    },
+    {
       "version": "v0.10.0",
       "date": "2026-11-30",
       "title": "경쟁점·계약 전 확인·비교 근거표",
@@ -21,7 +40,8 @@
       ],
       "commits": [
         "a8049ea",
-        "35b974e"
+        "35b974e",
+        "1c519fe"
       ]
     },
     {

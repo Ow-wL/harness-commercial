@@ -6,7 +6,6 @@ import {
   STORE_DOT_MIN_COUNT,
   STORE_GLYPH_BY_CODE,
   STORE_GLYPH_FALLBACK,
-  STORE_GLYPH_LABEL,
   STORE_GLYPH_SVG,
   STORE_ICON_MIN_RASTER_ZOOM,
   STORE_MARKER_SIZE,
@@ -31,19 +30,19 @@ describe('업종 → 글리프 표 (storeIcons, 계획 2-3)', () => {
     expect(Object.keys(STORE_GLYPH_BY_CODE).sort()).toEqual(goldenCodes)
   })
 
-  it('글리프는 12개(폴백 store 제외)이고 모두 SVG·이름이 있다', () => {
+  it('29업종의 글리프가 모두 다르고(13-73) 폴백 store 와도 겹치지 않으며 그림도 서로 다르다', () => {
     const used = new Set(Object.values(STORE_GLYPH_BY_CODE))
-    expect(used.size).toBe(12)
+    expect(used.size).toBe(29)
     expect(used.has(STORE_GLYPH_FALLBACK)).toBe(false)
     for (const g of [...used, STORE_GLYPH_FALLBACK] as StoreGlyph[]) {
       expect(STORE_GLYPH_SVG[g]).toMatch(/^<(path|circle|rect|line) /)
-      expect(STORE_GLYPH_LABEL[g]).toBeTruthy()
     }
+    expect(new Set(Object.values(STORE_GLYPH_SVG)).size).toBe(30)
   })
 
   it('모르는 코드·null은 폴백 store', () => {
     expect(storeGlyphFor('I21201')).toBe('coffee')
-    expect(storeGlyphFor('R10406')).toBe('gamepad-2')
+    expect(storeGlyphFor('R10406')).toBe('monitor')
     expect(storeGlyphFor('X99999')).toBe('store')
     expect(storeGlyphFor(null)).toBe('store')
     expect(storeGlyphFor(undefined)).toBe('store')
