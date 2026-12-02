@@ -19,7 +19,9 @@
       "work": [
         "13-73(D-067): BusinessPicker(검색창·분야·목록), lib/businessSearch·content/businessCategories, storeIcons 29업종 개별 글리프(직접 그린 2개), PickRow 업종 아이콘"
       ],
-      "commits": []
+      "commits": [
+        "7c4d68f"
+      ]
     },
     {
       "version": "v0.10.0",
@@ -2008,6 +2010,26 @@
       "source_commit": "35b974e",
       "engine": "mvp-0.5.1",
       "note": "운영 트래픽 100% 전환 — 직접 경쟁점·계약 전 확인·비교 근거표. 운영 API 48건 대조·화면 확인 뒤 기록"
+    },
+    {
+      "id": "2026-12-03-verification-7c4d68f",
+      "kind": "verification",
+      "result": "passed",
+      "date": "2026-12-03",
+      "app_version": "v0.11.0",
+      "source_commit": "7c4d68f",
+      "engine": "mvp-0.5.1",
+      "note": "무트래픽 검증 — 운영 API 48건 대조 일치, 업종 화면(29개·서로 다른 아이콘·검색) 확인"
+    },
+    {
+      "id": "2026-12-03-production-7c4d68f",
+      "kind": "production",
+      "result": "done",
+      "date": "2026-12-03",
+      "app_version": "v0.11.0",
+      "source_commit": "7c4d68f",
+      "engine": "mvp-0.5.1",
+      "note": "운영 트래픽 100% 전환 — 찾기 쉬운 업종 고르기. 운영 API 48건 대조·화면 확인 뒤 기록"
     }
   ]
 }
